@@ -1,0 +1,64 @@
+# The epic's agreed stories, in build order. `id` is permanent, never reused.
+# Split adopted verbatim from the Epic PRD's Chunky story slice map (S1 to S4).
+
+[[entry]]
+id = 1
+type = "story"
+title = "A payment above the limit is stopped, and the customer knows why"
+description = "Every customer has a $1,000 daily ceiling. The API refuses a payment above it, the app shows the limit, used today and available today, and each payment attempt is recorded."
+verify = "Signed in as a customer who has sent $800 today, try to pay $300: the app shows limit $1,000, used today $800 and available today $200, with no payment confirmation, and no balance, notification or transaction-list entry changes. A payment of $200 then completes as usual."
+covers = ["REQ-01", "REQ-02", "REQ-03", "REQ-04", "REQ-05", "REQ-06", "REQ-07", "REQ-08", "REQ-09", "REQ-10", "REQ-12", "REQ-27", "REQ-28", "REQ-29", "REQ-35", "REQ-36"]
+okrs = ["KR-1"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md"]
+references = ["prd — _bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md, journeys UJ-1 and UJ-2"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Accepting a payment request respects the limit"
+description = "The daily ceiling also holds when the customer accepts a payment request, using the limit check and the records that story 1 builds. A refused payment request stays pending."
+verify = "Signed in as a customer who has sent $900 today, accept a payment request for $250: the app shows limit $1,000, used today $900 and available today $100, the payment request stays pending, and the requester sees nothing."
+covers = ["REQ-11"]
+okrs = ["KR-1"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md"]
+references = ["prd — _bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md, journey UJ-5"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "See and lower the limit on My Account"
+description = "The customer sees the limit, used today and available today on My Account and lowers the limit at once. The refusal message that stories 1 and 2 build gains a link to this section."
+verify = "On My Account a customer with the $1,000 limit submits $300: the limit section shows $300 at once and a payment of $400 is refused with the new limit. A value above the current limit, a fraction and another customer's limit are each rejected."
+covers = ["REQ-13", "REQ-14", "REQ-15", "REQ-16", "REQ-17", "REQ-18", "REQ-19", "REQ-30", "REQ-31", "REQ-32", "REQ-34"]
+invariants = ["INV-5"]
+context = ["_bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md"]
+references = ["prd — _bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md, journey UJ-3"]
+after = [1, 2]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Ask for a higher limit and wait 24 hours"
+description = "In the limit section that story 3 builds, the customer asks for a higher limit, sees when it applies, and can cancel it. The increase applies by itself after 24 hours and not before."
+verify = "A customer with the $1,000 limit asks for $2,000: the limit section shows limit $1,000 and a pending increase of $2,000 with its date and time. A payment of $1,500 is refused before the 24 hours end and completes after them; a cancelled increase never applies."
+covers = ["REQ-20", "REQ-21", "REQ-22", "REQ-23", "REQ-24", "REQ-25", "REQ-26", "REQ-33"]
+invariants = ["INV-5"]
+context = ["_bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md"]
+references = ["prd — _bmad-output/epic-personal-transfer-limit/prd-epic-personal-transfer-limit/prd-epic-personal-transfer-limit.md, journey UJ-4"]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true
