@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain research: transaction fraud prevention mechanisms</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1c2330;
+  --muted: #5b6575;
+  --border: #dfe3ea;
+  --accent: #1f5fa8;
+  --accent-soft: #e8f0fa;
+  --grid: #e3e7ee;
+  --high-fg: #2c6a45;
+  --high-border: #9cc4ab;
+  --med-fg: #7a5200;
+  --med-bg: #fdf1d3;
+  --med-border: #d9a938;
+  --low-bg: #b3361b;
+  --low-fg: #ffffff;
+  --unv-bg: #7d1436;
+  --unv-fg: #ffffff;
+  --exc-fg: #9a2d14;
+  --exc-bg: #fde9e3;
+  --exc-border: #b3361b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b;
+    --surface: #1a1f28;
+    --text: #e6e9ef;
+    --muted: #9aa4b5;
+    --border: #2d3441;
+    --accent: #7db4f0;
+    --accent-soft: #1d2a3b;
+    --grid: #2a313d;
+    --high-fg: #8fd0a6;
+    --high-border: #3f6b50;
+    --med-fg: #f2cc74;
+    --med-bg: #3a2e10;
+    --med-border: #a8842c;
+    --low-bg: #e0603f;
+    --low-fg: #1a0b06;
+    --unv-bg: #f07a9c;
+    --unv-fg: #26040f;
+    --exc-fg: #ffb09b;
+    --exc-bg: #3d1a12;
+    --exc-border: #e0603f;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--accent); }
+.page { max-width: 1180px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+
+header.top { padding: 3rem 0 1.5rem; }
+.kicker { font-size: 0.78rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.5rem; }
+h1 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.2; margin: 0 0 1rem; letter-spacing: -0.01em; }
+.decision { font-size: 1.05rem; margin: 0 0 1.5rem; max-width: 60rem; }
+dl.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin: 0; }
+dl.meta > div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem; }
+dl.meta dt { font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+dl.meta dd { margin: 0.15rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+dl.meta .wide { grid-column: 1 / -1; }
+dl.meta .wide dd { font-weight: 500; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem 1.6rem; }
+.summary { border-top: 4px solid var(--accent); margin: 1rem 0 2rem; }
+.summary h2 { margin-top: 0; }
+.lead { font-size: 1.08rem; }
+
+.layout { display: block; }
+nav.toc {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  margin: 0 -1.25rem 1.5rem; padding: 0.55rem 1.25rem;
+}
+nav.toc .toc-title { display: none; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.35rem; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+nav.toc a {
+  display: block; white-space: nowrap; text-decoration: none;
+  color: var(--muted); font-size: 0.88rem; padding: 0.35rem 0.65rem; border-radius: 6px;
+}
+nav.toc a:hover { color: var(--text); background: var(--accent-soft); }
+nav.toc a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+@media (min-width: 1000px) {
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  nav.toc { top: 1.25rem; margin: 0; padding: 0; border-bottom: 0; background: transparent; max-height: calc(100vh - 2.5rem); overflow-y: auto; }
+  nav.toc .toc-title { display: block; font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.6rem 0.65rem; }
+  nav.toc ol { display: block; overflow: visible; }
+  nav.toc a { white-space: normal; border-left: 2px solid transparent; border-radius: 0 6px 6px 0; }
+  nav.toc a.active { border-left-color: var(--accent); }
+  html { scroll-padding-top: 1.5rem; }
+}
+
+main section { margin: 0 0 3rem; }
+h2 { font-size: 1.4rem; line-height: 1.3; margin: 0 0 1rem; letter-spacing: -0.005em; }
+main section > h2 { padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
+p { margin: 0 0 1rem; }
+ul, ol { margin: 0 0 1rem; padding-left: 1.4rem; }
+li { margin: 0.4rem 0; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--accent-soft); padding: 0.1em 0.35em; border-radius: 4px; }
+
+a.cite { text-decoration: none; font-size: 0.82em; font-weight: 600; padding: 0 0.08em; white-space: nowrap; }
+a.cite:hover { text-decoration: underline; }
+
+.badge {
+  display: inline; border-radius: 5px; padding: 0.08em 0.45em;
+  font-size: 0.82em; line-height: 1.4; white-space: nowrap;
+  border: 1px solid transparent;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.badge.high { color: var(--high-fg); border-color: var(--high-border); background: transparent; font-weight: 500; }
+.badge.medium { color: var(--med-fg); background: var(--med-bg); border-color: var(--med-border); font-weight: 600; }
+.badge.low { color: var(--low-fg); background: var(--low-bg); border-color: var(--low-bg); font-weight: 700; font-size: 0.86em; letter-spacing: 0.01em; }
+.badge.unverified { color: var(--unv-fg); background: var(--unv-bg); border-color: var(--unv-bg); font-weight: 700; font-size: 0.86em; letter-spacing: 0.01em; }
+.badge.excerpt { color: var(--exc-fg); background: var(--exc-bg); border: 1.5px dashed var(--exc-border); font-weight: 700; font-size: 0.86em; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; font-size: 0.85rem; color: var(--muted); margin: 0 0 2rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 1.25rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
+thead th { font-size: 0.76rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); background: var(--accent-soft); white-space: nowrap; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+table.matrix td, table.matrix thead th:not(:first-child) { text-align: center; }
+table.matrix thead th { white-space: normal; }
+table.matrix th[scope="row"] { font-weight: 500; }
+table.matrix tr.total th, table.matrix tr.total td { font-weight: 700; background: var(--accent-soft); }
+table.sources { min-width: 760px; }
+table.sources td:first-child { font-weight: 600; white-space: nowrap; }
+table.sources tr:target td { background: var(--accent-soft); }
+table.sources a { overflow-wrap: anywhere; }
+table.stale { min-width: 720px; }
+
+figure.chart { margin: 0 0 1.5rem; padding: 1.1rem 1.2rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+figure.chart figcaption { font-weight: 600; margin: 0 0 0.6rem; }
+figure.chart .note { font-size: 0.82rem; color: var(--muted); margin: 0.3rem 0 0; }
+figure.chart svg { display: block; width: 100%; height: 232px; overflow: visible; }
+.chart .bar { fill: var(--accent); }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--muted); stroke-width: 1; }
+.chart text { fill: var(--text); font-family: inherit; font-size: 13px; }
+.chart text.val { font-weight: 700; }
+.chart text.tick { fill: var(--muted); font-size: 11px; }
+
+.callout { border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 8px 8px 0; padding: 0.9rem 1.1rem; margin: 0 0 1rem; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.callout p:last-child { margin-bottom: 0; }
+
+details.appendix { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+details.appendix > summary { cursor: pointer; padding: 0.9rem 1.1rem; font-weight: 600; }
+details.appendix > summary:hover { color: var(--accent); }
+details.appendix .inner { padding: 0 1.1rem 1.1rem; }
+details.appendix .table-wrap { margin-bottom: 0; }
+.cols { font-size: 0.85rem; color: var(--muted); }
+
+footer { color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 3rem; }
+
+@media (max-width: 600px) {
+  .card { padding: 1.1rem 1.1rem; }
+  body { font-size: 15.5px; }
+  header.top { padding-top: 2rem; }
+}
+@media print {
+  nav.toc { display: none; }
+  .layout { display: block; }
+  body { background: #fff; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="top">
+  <p class="kicker">Research briefing · domain research</p>
+  <h1>Domain research: transaction fraud prevention mechanisms</h1>
+  <dl class="meta">
+    <div class="wide"><dt>Decision this research serves</dt><dd>Which transaction-fraud prevention mechanism to implement first in a peer-to-peer payment app</dd></div>
+    <div><dt>Topic</dt><dd>transaction fraud prevention mechanisms</dd></div>
+    <div><dt>Type</dt><dd>domain</dd></div>
+    <div><dt>Date</dt><dd>2026-12-13</dd></div>
+    <div><dt>Preset (depth)</dt><dd>standard</dd></div>
+    <div><dt>Validation</dt><dd>normal</dd></div>
+    <div><dt>Claims</dt><dd><span class="badge high">verified 5</span> <span class="badge unverified">unverified 8</span></dd></div>
+  </dl>
+</header>
+
+<section class="card summary" id="summary">
+  <h2>Executive summary</h2>
+  <p class="lead"><strong>Recommendation: implement a personal transfer limit first — a user-set cap on the total a user can send in a period, enforced by the API, where lowering the limit is immediate and raising it only takes effect after a waiting period.</strong> A transaction PIN, the intuitive first choice, ranks last of the four finalists.</p>
+  <p>Three findings drive this:</p>
+  <ol>
+    <li><strong>On account-to-account rails, scams outweigh account takeover.</strong> In the EEA, payments the victim was manipulated into making were 74% of fraudulent credit-transfer value in 2024 <a class="cite" href="#src-1">[1]</a>. In the UK in 2025, authorised push payment (APP) scams cost GBP 576.4m against GBP 104.4m of unauthorised remote-banking fraud <a class="cite" href="#src-3">[3]</a>.</li>
+    <li><strong>Authentication does not stop a payment the victim makes themselves.</strong> OWASP says so directly, and the EBA/ECB report fraudsters manipulating legitimate users into authenticating <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-4">[4]</a>. NIST notes that PINs can be socially engineered out of the user <a class="cite" href="#src-5">[5]</a>. No source we found measured the effect of a transaction PIN alone, and no regulator text we found mandates one.</li>
+    <li><strong>Limits are the control regulators actually name.</strong> Brazil's central bank mandates a default night cap, user-managed limits, a 24 to 48 hour wait for increases and immediate decreases <a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a>. The EU's provisional 2025 payment-services deal would require providers to offer spending limits <a class="cite" href="#src-12">[12]</a>.</li>
+  </ol>
+  <p><strong>Biggest caveat:</strong> no source we found isolates a measured fraud-reduction effect for any single control, limits included. The case for limits rests on regulatory mandate, market practice and mechanism (a cap bounds the loss whoever initiates the payment), not on a measured effect size.</p>
+  <p><strong>Applicability:</strong> the sample app is a generic peer-to-peer wallet. Brazilian, EU and UK rules are used here as evidence of what regulators consider effective, not as law that binds this app.</p>
+</section>
+
+<div class="layout">
+
+<nav class="toc" aria-label="Table of contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#summary">Executive summary</a></li>
+    <li><a href="#requirements">Requirements agreed before research</a></li>
+    <li><a href="#typology">Fraud typology and control effectiveness</a></li>
+    <li><a href="#rules">Rules of the game</a></li>
+    <li><a href="#apps">What payment apps ship</a></li>
+    <li><a href="#screen">Candidate screen</a></li>
+    <li><a href="#matrix">Decision matrix</a></li>
+    <li><a href="#insights">Cross-dimension insights</a></li>
+    <li><a href="#recommendations">Recommendations</a></li>
+    <li><a href="#questions">Open questions</a></li>
+    <li><a href="#sources">Source appendix</a></li>
+    <li><a href="#staleness">Staleness map</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<div class="legend" aria-label="Confidence badge legend">
+  <span>Confidence badges, as flagged in the report:</span>
+  <span class="badge high">high</span>
+  <span class="badge medium">medium</span>
+  <span class="badge low">low</span>
+  <span class="badge excerpt">excerpt only</span>
+  <span class="badge unverified">unverified</span>
+</div>
+
+<section id="requirements">
+  <h2>Requirements agreed before research</h2>
+  <p>Approved by the user at the plan gate on 2026-12-13.</p>
+  <p><strong>Hard gates</strong> (a candidate failing one is cut):</p>
+  <ul>
+    <li>G1. Works inside the app with no external service.</li>
+    <li>G2. The rule is enforced at the API, not only on screen.</li>
+    <li>G3. Rules are objective and testable.</li>
+    <li>G4. The first story is small and, on its own, demonstrates product value to a CIO.</li>
+  </ul>
+  <p><strong>Weighted criteria:</strong> fraud-type coverage 30% · market and regulatory backing 25% · demo clarity 20% · implementation size and risk 15% · friction for legitimate users 10%.</p>
+</section>
+
+<section id="typology">
+  <h2>Fraud typology and control effectiveness</h2>
+  <p><strong>Two families, with different defences.</strong> <em>Unauthorised</em> fraud is a payment the account holder did not make: stolen credentials, a stolen unlocked phone, account takeover. <em>Authorised push payment (APP)</em> fraud is a payment the account holder makes themselves after being deceived.</p>
+
+  <p><strong>APP scams dominate account-to-account payments.</strong></p>
+  <ul>
+    <li>EEA, 2024: "manipulation of the payer" rose from 65% to 74% of fraudulent credit-transfer value in a year. Users bore about 85% of credit-transfer fraud losses, against about 38% for cards <a class="cite" href="#src-1">[1]</a>.</li>
+    <li>UK, 2025: APP fraud was GBP 576.4m, up 19%. Unauthorised fraud was larger in total (GBP 703.4m) but card-dominated; its remote-banking part was GBP 104.4m, down 27% <a class="cite" href="#src-3">[3]</a>.</li>
+    <li>Cards are the opposite case: over 90% of EEA card fraud value is unauthorised <a class="cite" href="#src-1">[1]</a>.</li>
+  </ul>
+
+  <p><strong>What authentication does and does not do.</strong></p>
+  <ul>
+    <li>Strong customer authentication (SCA) works against the fraud it was designed for. EEA card payments without SCA had twice the fraud rate of those with it in 2024 <a class="cite" href="#src-1">[1]</a>.</li>
+    <li>For credit transfers the same report shows <em>higher</em> fraud rates on SCA-authenticated payments. It attributes this to SCA being applied to riskier payments, adds that this "does not imply that SCA is less effective", and reports that fraudsters now manipulate legitimate users into authenticating fraudulent transactions (paraphrase) <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-2">[2]</a>.</li>
+    <li>OWASP: "Social engineering methods can be used despite authentication and operation authorization methods" <a class="cite" href="#src-4">[4]</a>.</li>
+    <li>NIST: passwords and PINs are not phishing-resistant (<span class="badge high">high confidence</span>); its threat tables add that they can be observed on entry and socially engineered out of the user (<span class="badge medium">medium confidence</span>) <a class="cite" href="#src-5">[5]</a>.</li>
+    <li>UK Finance reports criminals obtaining one-time passcodes by social engineering <a class="cite" href="#src-3">[3]</a>.</li>
+  </ul>
+
+  <p><strong>Recovery after the fact is weak.</strong> Brazil's central bank reports that its refund mechanism (MED) recovered on average 9.3% of contested value in 2025, because funds are dispersed quickly <a class="cite" href="#src-6">[6]</a>. Prevention before the payment matters more than recovery after it.</p>
+
+  <p><strong>Evidence on scam-specific controls is thin.</strong></p>
+  <ul>
+    <li>A PSR-commissioned evaluation found the value of APP scams sent over Faster Payments about 21% lower after mandatory reimbursement began (<span class="badge medium">medium confidence</span>, single source, before/after comparison). Providers reported adding targeted warnings, hold-and-release and payment delays; the evaluation measures the policy as a whole and isolates no single control, Confirmation of Payee included <a class="cite" href="#src-24">[24]</a>.</li>
+    <li>In the same evaluation, some providers described moving "away from simple value-based thresholds towards more targeted, analytics-led interventions" (self-reported in interviews) <a class="cite" href="#src-24">[24]</a>.</li>
+    <li>Warnings alone are doubtful: a simulated-bank experiment found their effect decays with increasing exposure to fraud, and a review for the US FTC notes in-the-moment warnings often fail (both <span class="badge low">low confidence</span>, <span class="badge excerpt">seen as search excerpts only</span>) <a class="cite" href="#src-29">[29]</a><a class="cite" href="#src-30">[30]</a>.</li>
+    <li>UK rules let providers delay a suspicious payment by up to four business days (read in the Treasury's note on the near-final draft; the final instrument was <span class="badge excerpt">seen only as an excerpt</span>). The Treasury's rationale is an expectation, with no evidence cited <a class="cite" href="#src-25">[25]</a>.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Rules of the game</h2>
+
+  <p><strong>Brazil (Banco Central do Brasil).</strong> The most prescriptive regime found, and the only one that specifies limit mechanics.</p>
+  <ul>
+    <li>Night cap: institutions must cap at R$ 1,000 the <em>total</em> sent per account between 20h and 6h between individuals. It is cumulative for the period, not per transaction, and applies within each payment arrangement — Pix, TED and other transfers <a class="cite" href="#src-8">[8]</a>.</li>
+    <li>For Pix the R$ 1,000 night limit is a default the user may ask to change <a class="cite" href="#src-9">[9]</a>.</li>
+    <li>Limit changes: across transfer types, an increase requested through electronic channels takes effect after at least 24 hours <a class="cite" href="#src-8">[8]</a>. For Pix, a request to lower a limit must be accepted immediately, and an increase, which the provider may accept at its discretion, takes effect between 24 and 48 hours after the request <a class="cite" href="#src-9">[9]</a>.</li>
+    <li>Registered recipients: customers may pre-register accounts allowed to receive above their limits; the registration takes effect after at least 24 hours <a class="cite" href="#src-8">[8]</a>, and between 24 and 48 hours for Pix <a class="cite" href="#src-9">[9]</a>.</li>
+    <li>Providers must offer limit management inside the app <a class="cite" href="#src-9">[9]</a>.</li>
+    <li>Since September 2025, Pix limits must reflect the user's risk profile, including the authentication level used and whether the recipient is pre-registered <a class="cite" href="#src-9">[9]</a>.</li>
+    <li>Unregistered devices are capped at R$ 200 per transaction and R$ 1,000 per day <a class="cite" href="#src-10">[10]</a>.</li>
+    <li>The receiving institution may block suspicious funds for up to 72 hours <a class="cite" href="#src-7">[7]</a>. A refund claim stands "even if the paying user authorised the transaction by password or by any biometric mechanism", but institutions owe no refund from their own funds, provided they followed the Pix rules on authorising and rejecting transactions <a class="cite" href="#src-7">[7]</a>. The guide read is version 4.4, published under a "future versions" path; which version is in force was <span class="badge unverified">not confirmed</span>.</li>
+  </ul>
+
+  <p><strong>European Union.</strong></p>
+  <ul>
+    <li>SCA requires two elements "from different categories" (knowledge, possession, inherence) <a class="cite" href="#src-11">[11]</a>. A PIN on top of a password is two knowledge elements: permitted as an extra layer, but not SCA by itself. The second half of that sentence is our inference from the EBA's answer (<span class="badge medium">medium confidence</span>).</li>
+    <li>The provisional deal on the Payment Services Regulation (November 2025) requires providers to offer "spending limits and blocking measures", to check that the payee's name matches the account identifier, and makes providers liable for losses when fraud-prevention mechanisms are missing <a class="cite" href="#src-12">[12]</a>. Its adoption status since then was <span class="badge unverified">not verified</span>.</li>
+  </ul>
+
+  <p><strong>United Kingdom.</strong> Mandatory reimbursement of APP fraud victims since 7 October 2024, up to GBP 85,000, split 50:50 between the sending and receiving firms <a class="cite" href="#src-13">[13]</a><a class="cite" href="#src-14">[14]</a>.</p>
+
+  <p><strong>United States.</strong> Regulation E covers peer-to-peer transfers a third party initiates with stolen access information. The CFPB's FAQs do not extend it to payments the consumer initiates after being scammed <a class="cite" href="#src-15">[15]</a> (<span class="badge medium">medium confidence</span>: an argument from absence in one document).</p>
+
+  <p><strong>What no regulator text we found requires:</strong> a transaction PIN or password, or a cooling-off delay specifically for payments to new payees.</p>
+</section>
+
+<section id="apps">
+  <h2>What payment apps ship</h2>
+  <p>Seven products covered: Venmo, Cash App, Monzo, Revolut, Nubank, PicPay, Mercado Pago. Zelle, PayPal and Wise were not covered. Every source is the company's own page, so none is independently confirmed. Revolut and Mercado Pago pages blocked the fetcher and were <span class="badge excerpt">seen only as search excerpts</span> (<span class="badge low">low confidence</span>).</p>
+
+  <p><strong>The baseline is a short PIN or biometric check at payment time.</strong> It appears in all seven, with <span class="badge low">low confidence</span> for Revolut and Mercado Pago, where it was <span class="badge excerpt">seen only in excerpts</span> and, for Mercado Pago, only for limit changes.</p>
+  <ul>
+    <li>Opt-in at Venmo, Cash App and PicPay <a class="cite" href="#src-17">[17]</a><a class="cite" href="#src-18">[18]</a><a class="cite" href="#src-19">[19]</a><a class="cite" href="#src-20">[20]</a>. Cash App's is a 4-digit code the user can apply to sending payments only <a class="cite" href="#src-19">[19]</a>.</li>
+    <li>Mandatory at Nubank: a 4-digit password, separate from the 8-digit app password, validates every in-app transaction <a class="cite" href="#src-16">[16]</a>.</li>
+  </ul>
+
+  <p><strong>Brazilian apps add the regulatory limit model.</strong> Day and night limits editable in the app, increases effective in 24 to 48 hours, decreases immediate (Nubank read <a class="cite" href="#src-16">[16]</a>; PicPay and Mercado Pago <span class="badge excerpt">seen as excerpts</span>, <span class="badge low">low confidence</span> <a class="cite" href="#src-23">[23]</a><a class="cite" href="#src-27">[27]</a>).</p>
+
+  <p><strong>The differentiators layer extra checks above a user-set amount.</strong></p>
+  <ul>
+    <li>Monzo (opt-in): the user sets a daily allowance; payments above it need at least two of three extra checks — a known location, a trusted contact who reviews the payment, or a secret QR code <a class="cite" href="#src-21">[21]</a>.</li>
+    <li>Nubank Modo Rua: outside registered Wi-Fi networks, transfers are limited to a user-set amount; going above it requires facial recognition <a class="cite" href="#src-16">[16]</a>.</li>
+    <li>Revolut: a user-set limit above which biometrics are required, and a delay for transfers away from trusted locations (<span class="badge low">low confidence</span>; sources conflict on whether the delay is a fixed hour or 30 minutes to 6 hours) <a class="cite" href="#src-22">[22]</a>.</li>
+  </ul>
+
+  <p><strong>Trusted recipients:</strong> Nubank's Lista de Confiança and Mercado Pago's safe contacts allow higher limits for named people <a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-23">[23]</a> (Mercado Pago: <span class="badge excerpt">excerpt only</span>, <span class="badge low">low confidence</span>).</p>
+
+  <p><strong>Scam warnings before sending:</strong> Nubank and Cash App <a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-18">[18]</a>. Cash App claims its warnings "blocked $2B+ in P2P scams since 2020" (self-reported) <a class="cite" href="#src-18">[18]</a>.</p>
+
+  <p><strong>Lockout parameters:</strong> no product page read publishes a wrong-attempt limit. Search excerpts of Brazilian bank help pages point to three wrong attempts for a transaction password (<span class="badge low">low confidence</span>, none read) <a class="cite" href="#src-28">[28]</a>. NIST sets an upper bound of 100 consecutive failures for a password and 10 for a local activation PIN <a class="cite" href="#src-5">[5]</a>.</p>
+</section>
+
+<section id="screen">
+  <h2>Candidate screen</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Candidate</th><th scope="col">Outcome</th><th scope="col">Reason</th></tr></thead>
+      <tbody>
+        <tr><td>Transaction PIN on every payment</td><td>Finalist A</td><td>Passes all gates.</td></tr>
+        <tr><td>Personal transfer limit with delayed increase</td><td>Finalist B</td><td>Passes all gates.</td></tr>
+        <tr><td>New-recipient protection (lower limit until a recipient is trusted)</td><td>Finalist C</td><td>Passes all gates.</td></tr>
+        <tr><td>User-set limit with PIN step-up above it</td><td>Finalist D</td><td>Passes all gates; first story would be the limit alone.</td></tr>
+        <tr><td>Re-authentication with the login password</td><td>Cut</td><td>Dominated by A. OWASP says authentication and transaction authorisation should not use the same credential <a class="cite" href="#src-4">[4]</a>.</td></tr>
+        <tr><td>Scam warnings / reinforced confirmation</td><td>Cut at G2</td><td>A warning is a screen behaviour; there is no rule for the API to enforce. Evidence of effect is also weak <a class="cite" href="#src-29">[29]</a><a class="cite" href="#src-30">[30]</a>.</td></tr>
+        <tr><td>Trusted devices, networks or locations</td><td>Cut at G1</td><td>Needs device or network signals the app does not have. Market reference only <a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-21">[21]</a>.</td></tr>
+        <tr><td>Payee name confirmation</td><td>Cut</td><td>Not applicable: the app pays a contact chosen by name from a list, not an account number.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="matrix">
+  <h2>Decision matrix</h2>
+  <p>Scores are 1 (worst) to 5 (best), assigned by the analyst from the evidence above. They are judgments, not measurements; re-weight freely.</p>
+
+  <figure class="chart">
+    <figcaption>Weighted totals by finalist</figcaption>
+    <svg role="img" aria-labelledby="chart-title chart-desc">
+      <title id="chart-title">Decision matrix weighted totals</title>
+      <desc id="chart-desc">Horizontal bar chart of weighted totals on a 1 to 5 score scale. A, PIN every payment: 3.00. B, Limit, delayed increase: 4.25. C, New-recipient protection: 3.55. D, Limit plus PIN step-up: 3.40.</desc>
+      <line class="gridline" x1="17.6%" x2="17.6%" y1="6" y2="200"/>
+      <line class="gridline" x1="35.2%" x2="35.2%" y1="6" y2="200"/>
+      <line class="gridline" x1="52.8%" x2="52.8%" y1="6" y2="200"/>
+      <line class="gridline" x1="70.4%" x2="70.4%" y1="6" y2="200"/>
+      <line class="gridline" x1="88%" x2="88%" y1="6" y2="200"/>
+
+      <text x="0" y="18">A. PIN every payment</text>
+      <rect class="bar" x="0" y="25" width="52.8%" height="16" rx="2"/>
+      <text class="val" x="52.8%" dx="7" y="38">3.00</text>
+
+      <text x="0" y="67">B. Limit, delayed increase</text>
+      <rect class="bar" x="0" y="74" width="74.8%" height="16" rx="2"/>
+      <text class="val" x="74.8%" dx="7" y="87">4.25</text>
+
+      <text x="0" y="116">C. New-recipient protection</text>
+      <rect class="bar" x="0" y="123" width="62.48%" height="16" rx="2"/>
+      <text class="val" x="62.48%" dx="7" y="136">3.55</text>
+
+      <text x="0" y="165">D. Limit + PIN step-up</text>
+      <rect class="bar" x="0" y="172" width="59.84%" height="16" rx="2"/>
+      <text class="val" x="59.84%" dx="7" y="185">3.40</text>
+
+      <line class="baseline" x1="0" x2="0" y1="6" y2="200"/>
+      <text class="tick" x="0" y="216" text-anchor="start">0</text>
+      <text class="tick" x="17.6%" y="216" text-anchor="middle">1</text>
+      <text class="tick" x="35.2%" y="216" text-anchor="middle">2</text>
+      <text class="tick" x="52.8%" y="216" text-anchor="middle">3</text>
+      <text class="tick" x="70.4%" y="216" text-anchor="middle">4</text>
+      <text class="tick" x="88%" y="216" text-anchor="middle">5</text>
+    </svg>
+    <p class="note">Axis: weighted total, on the 1 (worst) to 5 (best) score scale. Values are taken from the matrix below.</p>
+  </figure>
+
+  <div class="table-wrap">
+    <table class="matrix">
+      <thead>
+        <tr><th scope="col">Criterion (weight)</th><th scope="col">A. PIN every payment</th><th scope="col">B. Limit, delayed increase</th><th scope="col">C. New-recipient protection</th><th scope="col">D. Limit + PIN step-up</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Fraud-type coverage (30%)</th><td>2</td><td>4</td><td>4</td><td>3</td></tr>
+        <tr><th scope="row">Market and regulatory backing (25%)</th><td>3</td><td>5</td><td>4</td><td>4</td></tr>
+        <tr><th scope="row">Demo clarity (20%)</th><td>5</td><td>4</td><td>3</td><td>4</td></tr>
+        <tr><th scope="row">Implementation size and risk (15%)</th><td>3</td><td>4</td><td>3</td><td>2</td></tr>
+        <tr><th scope="row">Friction for legitimate users (10%)</th><td>2</td><td>4</td><td>3</td><td>4</td></tr>
+        <tr class="total"><th scope="row">Weighted total</th><td>3.00</td><td>4.25</td><td>3.55</td><td>3.40</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><strong>Why each score.</strong></p>
+  <ul>
+    <li><strong>Coverage.</strong> A stops someone else using an open session and nothing else; the victim of a scam types the PIN themselves <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-4">[4]</a>. B bounds the loss whoever initiates the payment, and the wait to raise the limit works against the urgency scams rely on; that second effect is mechanism, not measured. C targets the moment both fraud families share, a first payment to an unknown recipient. D is strong against takeover but lets a manipulated victim through by entering the PIN.</li>
+    <li><strong>Backing.</strong> B is mandated in Brazil and named in the EU deal <a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-12">[12]</a>. C has Brazil's registered-recipient rule and the Australian banking industry's commitment to warnings and delays for new payees <a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-26">[26]</a>. D matches the Monzo, Nubank and Revolut pattern (Revolut <span class="badge low">low confidence</span>) and Brazil's 2025 rule tying limits to authentication level <a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-21">[21]</a><a class="cite" href="#src-22">[22]</a>. A is the market baseline, but no regulator text we found requires it, and a PIN added to a password would not by itself be SCA (our inference, <span class="badge medium">medium confidence</span>) <a class="cite" href="#src-11">[11]</a>.</li>
+    <li><strong>Demo clarity.</strong> A PIN prompt needs no explanation. A limits screen and a refused payment are nearly as clear. "New recipient" needs a sentence of setup.</li>
+    <li><strong>Size and risk.</strong> A handles a secret: hashing, lockout, set and change flows, and the risk of leaking the hash. B is a number, a sum and a comparison, plus a pending-change record for increases. D is A plus B.</li>
+    <li><strong>Friction.</strong> A interrupts every payment. B and D only act above the limit. C interrupts first payments, which are common in a peer-to-peer app.</li>
+  </ul>
+</section>
+
+<section id="insights">
+  <h2>Cross-dimension insights</h2>
+  <ul>
+    <li><strong>The intuitive answer and the evidence diverge.</strong> The market baseline is a PIN, yet the fraud data says the largest losses come from payments a PIN cannot stop. A team that copied the market's most visible feature would protect against the smaller problem.</li>
+    <li><strong>Regulation and product design converge on limits whose increase is slow.</strong> Brazil's rule (decrease now, increase in 24 to 48 hours) and Monzo's design (changing an allowance needs an extra check) encode the same idea: the dangerous operation is raising the ceiling, so that is where the friction goes.</li>
+    <li><strong>Authentication becomes useful once a limit exists.</strong> Brazil's 2025 rule and the Monzo, Nubank and Revolut designs all use stronger authentication to unlock a higher amount, not to authorise every payment. That makes D a natural second step after B, not an alternative to it.</li>
+  </ul>
+</section>
+
+<section id="recommendations">
+  <h2>Recommendations</h2>
+  <ol>
+    <li><strong>Pick B: a personal transfer limit with delayed increase.</strong> Confidence basis: <span class="badge high">high</span> for Brazil's rules <a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a> and Nubank's practice <a class="cite" href="#src-16">[16]</a>; <span class="badge medium">medium</span> for the EU deal <a class="cite" href="#src-12">[12]</a>; <span class="badge unverified">none</span> for a measured effect, which no source we found provides. Feeds the product brief and PRD.</li>
+    <li><strong>First story: the API refuses a payment that would take the sender's total for the period above their limit, and the user can lower the limit with immediate effect.</strong> It is small, has objective rules, and shows a loss ceiling on screen. Suggested following stories, in order: increases take effect after 24 hours; a lower night limit; trusted recipients with a higher limit. Feeds the PRD's scope and slicing.</li>
+    <li><strong>Make the limit cumulative per period, not per transaction.</strong> A per-transaction cap is defeated by splitting a payment (our reasoning); Brazil's rule is cumulative <a class="cite" href="#src-8">[8]</a>. Feeds an architecture constraint.</li>
+    <li><strong>Runner-up: C, new-recipient protection.</strong> It wins if the priority becomes scams specifically, or if a later incident shows first payments to new recipients are where losses concentrate.</li>
+    <li><strong>Treat the transaction PIN as a later layer.</strong> If it is built, use it to authorise raising a limit or paying above it, and follow OWASP and NIST: enforce it server-side, store it salted and hashed, never reuse the login credential, and limit failed attempts <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-5">[5]</a>. NIST caps consecutive failures at 100, or 10 for a local PIN; choosing a lower number is our recommendation. The rest is <span class="badge high">high-confidence</span> guidance.</li>
+  </ol>
+
+  <div class="callout">
+    <p><strong>Strongest argument against the pick.</strong> No measured effect for limits was found in this research. Regulators frame them mainly against takeover and coercion, not persuasion; a patient scammer can coach a victim to raise the limit and wait; and some UK providers report moving away from simple value thresholds towards targeted interventions <a class="cite" href="#src-24">[24]</a>. Limits also add friction to legitimate large payments.</p>
+  </div>
+  <div class="callout">
+    <p><strong>Cheapest reversibility hedge.</strong> Keep the rule behind a single limit-check function at the API, so the threshold logic can later be replaced by a risk-based rule without touching the payment flow.</p>
+  </div>
+</section>
+
+<section id="questions">
+  <h2>Open questions</h2>
+  <ul>
+    <li><strong>Measured effect of limits, delays, warnings and payee checks, each in isolation.</strong> Not found. Would take access to provider data or a regulator evaluation that separates controls.</li>
+    <li><strong>Resolução BCB 584/2026 amends Resolução 142 from 1 January 2027; its text was not read.</strong> The articles on the night cap, the 24-hour wait and registered recipients are not listed as changed <a class="cite" href="#src-8">[8]</a>. Read the act before quoting the Brazilian numbers after that date.</li>
+    <li><strong>Adoption status of the EU Payment Services Regulation</strong> after the November 2025 provisional deal <a class="cite" href="#src-12">[12]</a>.</li>
+    <li><strong>Revolut's and Mercado Pago's exact parameters.</strong> Pages blocked the fetcher; a browser read would settle them <a class="cite" href="#src-22">[22]</a><a class="cite" href="#src-23">[23]</a>.</li>
+    <li><strong>Wrong-attempt lockout thresholds in practice.</strong> Only unread excerpts point to three attempts <a class="cite" href="#src-28">[28]</a>.</li>
+    <li><strong>Split of Pix fraud between scams and account takeover.</strong> Not found in the sources read.</li>
+    <li><strong>EBA/ECB report inconsistency:</strong> fraudulent credit transfers appear as EUR 2.5bn in the executive summary and EUR 2.2bn in the press release <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-2">[2]</a>. Neither figure is used above.</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <h2>Source appendix</h2>
+  <details class="appendix" id="sources-details">
+    <summary>Show all sources</summary>
+    <div class="inner">
+      <p class="cols">Columns, left to right: [n] · Supports · Publisher · Published · Accessed · Confidence</p>
+      <div class="table-wrap">
+<table class="sources"><tbody><tr id="src-1"><td>[1]</td><td>Fraud typology, SCA effect, share of losses borne by users (EEA)</td><td><a href="https://www.ecb.europa.eu/press/intro/publications/pdf/ecb.ebaecb202512.en.pdf" target="_blank" rel="noopener">EBA / ECB, 2025 report on payment fraud</a></td><td>2025-12</td><td>2026-12-13</td><td>high</td></tr><tr id="src-2"><td>[2]</td><td>SCA &quot;remains effective&quot; statement; fraudsters adapting</td><td><a href="https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.pr251215~e133d9d683.en.html" target="_blank" rel="noopener">ECB press release</a></td><td>2025-12-15</td><td>2026-12-13</td><td>high</td></tr><tr id="src-3"><td>[3]</td><td>UK fraud losses by type, 2025</td><td><a href="https://www.ukfinance.org.uk/news-and-insight/press-release/fraud-report-2026-press-release" target="_blank" rel="noopener">UK Finance, fraud report 2026 press release</a></td><td>2026-06-15</td><td>2026-12-13</td><td>high</td></tr><tr id="src-4"><td>[4]</td><td>Limits of authorisation against social engineering; transaction authorisation requirements</td><td><a href="https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP Transaction Authorization Cheat Sheet</a></td><td>n.d.</td><td>2026-12-13</td><td>high</td></tr><tr id="src-5"><td>[5]</td><td>Password and PIN limits, storage and throttling rules</td><td><a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener">NIST SP 800-63B-4</a></td><td>2025-08 (page timestamp)</td><td>2026-12-13</td><td>high; threat-table claims medium</td></tr><tr id="src-6"><td>[6]</td><td>MED recovery rate of 9.3% in 2025</td><td><a href="https://www.bcb.gov.br/content/estabilidadefinanceira/pix/MED/MED_2-0_Circuito_Pix-Dia_1.pdf" target="_blank" rel="noopener">Banco Central do Brasil, MED 2.0 presentation</a></td><td>2025-10-14</td><td>2026-12-13</td><td>high</td></tr><tr id="src-7"><td>[7]</td><td>Precautionary block up to 72h; MED scope and liability</td><td><a href="https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/versoes_futuras/Guia_MED-versao4-4.pdf" target="_blank" rel="noopener">Banco Central do Brasil, Guia MED v4.4</a></td><td>2026-07</td><td>2026-12-13</td><td>medium (version in force not confirmed)</td></tr><tr id="src-8"><td>[8]</td><td>Night cap, 24h minimum for increases, registered recipients</td><td><a href="https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20BCB&amp;p2=142" target="_blank" rel="noopener">Banco Central do Brasil, Resolução BCB nº 142</a></td><td>2021-09-23</td><td>2026-12-13</td><td>high</td></tr><tr id="src-9"><td>[9]</td><td>Pix limit management, 24–48h increases, immediate decreases, risk-based limits</td><td><a href="https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Instru%C3%A7%C3%A3o%20Normativa%20BCB&amp;p2=512" target="_blank" rel="noopener">Banco Central do Brasil, Instrução Normativa BCB nº 512</a></td><td>2024-08-30</td><td>2026-12-13</td><td>high</td></tr><tr id="src-10"><td>[10]</td><td>Unregistered-device caps (Resolução BCB 403)</td><td><a href="https://agenciabrasil.ebc.com.br/economia/noticia/2024-07/banco-central-faz-ajustes-para-aperfeicoar-seguranca-do-pix" target="_blank" rel="noopener">Agência Brasil</a></td><td>2024-07-22</td><td>2026-12-13</td><td>medium</td></tr><tr id="src-11"><td>[11]</td><td>SCA needs two elements from different categories</td><td><a href="https://www.eba.europa.eu/single-rule-book-qa/qna/view/publicId/2020_5619" target="_blank" rel="noopener">European Banking Authority, Q&amp;A 2020_5619</a></td><td>2021-04-23</td><td>2026-12-13</td><td>high</td></tr><tr id="src-12"><td>[12]</td><td>EU payment-services deal: spending limits, payee check, liability</td><td><a href="https://www.europarl.europa.eu/news/en/press-room/20251121IPR31540/payment-services-deal-more-protection-from-online-fraud-and-hidden-fees" target="_blank" rel="noopener">European Parliament press release</a></td><td>2025-11-27</td><td>2026-12-13</td><td>medium</td></tr><tr id="src-13"><td>[13]</td><td>UK APP reimbursement: start date, cap, conditions</td><td><a href="https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections/" target="_blank" rel="noopener">Payment Systems Regulator, consumer page</a></td><td>n.d.</td><td>2026-12-13</td><td>high</td></tr><tr id="src-14"><td>[14]</td><td>UK 50:50 cost split</td><td><a href="https://www.psr.org.uk/our-work/app-scams/" target="_blank" rel="noopener">Payment Systems Regulator, APP scams</a></td><td>n.d.</td><td>2026-12-13</td><td>high</td></tr><tr id="src-15"><td>[15]</td><td>Regulation E coverage of P2P transfers</td><td><a href="https://www.consumerfinance.gov/compliance/compliance-resources/deposit-accounts-resources/electronic-fund-transfers/electronic-fund-transfers-faqs/" target="_blank" rel="noopener">Consumer Financial Protection Bureau, EFT FAQs</a></td><td>2025-01-16</td><td>2026-12-13</td><td>high</td></tr><tr id="src-16"><td>[16]</td><td>Nubank 4-digit password, Pix limits, Modo Rua, Lista de Confiança</td><td><a href="https://nubank.com.br/ajuda-e-seguranca/central-de-protecao" target="_blank" rel="noopener">Nubank, Central de Proteção</a></td><td>n.d.</td><td>2026-12-13</td><td>high</td></tr><tr id="src-17"><td>[17]</td><td>Venmo passcode</td><td><a href="https://help.venmo.com/cs/articles/login-security-vhel151" target="_blank" rel="noopener">Venmo help center</a></td><td>n.d.</td><td>2026-12-13</td><td>high</td></tr><tr id="src-18"><td>[18]</td><td>Cash App Security Lock and scam warnings</td><td><a href="https://cash.app/security" target="_blank" rel="noopener">Cash App security page</a></td><td>n.d.</td><td>2026-12-13</td><td>medium</td></tr><tr id="src-19"><td>[19]</td><td>Cash App 4-digit code, payments-only option</td><td><a href="https://cash.app/help/us/en-us/3120-enable-security-lock" target="_blank" rel="noopener">Cash App help, Enable Security Lock</a></td><td>n.d.</td><td>2026-12-13</td><td>high</td></tr><tr id="src-20"><td>[20]</td><td>PicPay password and biometric authorisation</td><td><a href="https://meajuda.picpay.com/hc/pt-br/articles/360044668791-Como-eu-deixo-minha-conta-PicPay-mais-segura" target="_blank" rel="noopener">PicPay help center</a></td><td>n.d.</td><td>2026-12-13</td><td>high</td></tr><tr id="src-21"><td>[21]</td><td>Monzo allowances and extra checks</td><td><a href="https://monzo.com/blog/introducing-our-industry-first-security-tools" target="_blank" rel="noopener">Monzo blog</a></td><td>2024-07-28</td><td>2026-12-13</td><td>medium</td></tr><tr id="src-22"><td>[22]</td><td>Revolut Wealth Protection and Street Mode</td><td><a href="https://www.revolut.com/blog/post/street-mode/" target="_blank" rel="noopener">Revolut blog</a> (search excerpt only)</td><td>n.d.</td><td>2026-12-13</td><td>low</td></tr><tr id="src-23"><td>[23]</td><td>Mercado Pago limits and safe contacts</td><td><a href="https://www.mercadopago.com.br/blog/como-funciona-limite-pix-mercado-pago" target="_blank" rel="noopener">Mercado Pago blog</a> (search excerpt only)</td><td>n.d.</td><td>2026-12-13</td><td>low</td></tr><tr id="src-24"><td>[24]</td><td>UK APP scam value after reimbursement; provider responses</td><td><a href="https://www.frontier-economics.com/media/2ctd3jq2/app-fraud-evaluation-final-summary-report-26-06-26.pdf" target="_blank" rel="noopener">Frontier Economics for the PSR</a></td><td>2026-07-01</td><td>2026-12-13</td><td>medium</td></tr><tr id="src-25"><td>[25]</td><td>UK payment delays of up to four business days</td><td><a href="https://assets.publishing.service.gov.uk/media/65eed7233649a26deded630f/Policy_note.pdf" target="_blank" rel="noopener">HM Treasury policy note on the draft regulations</a></td><td>2024-03</td><td>2026-12-13</td><td>high for policy intent</td></tr><tr id="src-26"><td>[26]</td><td>Australia: industry commitment to warnings and delays for new payees</td><td><a href="https://www.ausbanking.org.au/new-scam-safe-accord" target="_blank" rel="noopener">Australian Banking Association, Scam-Safe Accord</a></td><td>2023-11-24</td><td>2026-12-13</td><td>high</td></tr><tr id="src-27"><td>[27]</td><td>PicPay Pix limit increases in 24–48h</td><td><a href="https://meajuda.picpay.com/hc/pt-br/articles/4408058807187-Como-eu-aumento-meu-limite-di%C3%A1rio-do-Pix" target="_blank" rel="noopener">PicPay help center, Pix daily limit</a> (search excerpt only)</td><td>n.d.</td><td>2026-12-13</td><td>low</td></tr><tr id="src-28"><td>[28]</td><td>Lockout after three wrong attempts (Brazilian banks)</td><td><a href="https://www.itau.com.br/atendimento-itau/para-voce/acessos/como-cadastro-ou-desbloqueio-minha-senha-eletronica-itau" target="_blank" rel="noopener">Itaú help</a> (search excerpt only)</td><td>n.d.</td><td>2026-12-13</td><td>low</td></tr><tr id="src-29"><td>[29]</td><td>Warning effectiveness decays with increasing exposure to fraud</td><td><a href="https://www.nottingham.ac.uk/cedex/documents/papers/cedex-discussion-paper-2023-08.pdf" target="_blank" rel="noopener">University of Nottingham CeDEx paper</a> (search excerpt only)</td><td>2023</td><td>2026-12-13</td><td>low</td></tr><tr id="src-30"><td>[30]</td><td>In-the-moment warnings often fail</td><td><a href="https://consumer.ftc.gov/system/files/consumer_ftc_gov/pdf/A%20Review%20of%20Scam%20Prevention%20Messaging%20Research.pdf" target="_blank" rel="noopener">FTC, review of scam prevention messaging research</a> (search excerpt only)</td><td>2024-04</td><td>2026-12-13</td><td>low</td></tr></tbody></table>
+      </div>
+    </div>
+  </details>
+</section>
+
+<section id="staleness">
+  <h2>Staleness map</h2>
+  <p>Computed with <code>recon_kit.py staleness</code> from the claims ledger, using these windows from publication date: regulatory 6 months, quantitative 12, practice 18, guidance 36. The script counts from when a source was published, so long-standing rules show as overdue even when checked today; the last column says what was actually confirmed on 2026-12-13.</p>
+  <div class="table-wrap">
+    <table class="stale">
+      <thead><tr><th scope="col">Claim</th><th scope="col">Class</th><th scope="col">Published</th><th scope="col">Re-check due</th><th scope="col">Status on 2026-12-13</th></tr></thead>
+      <tbody>
+        <tr><td><a class="cite" href="#src-8">[8]</a> Brazil night cap, 24h wait, registered recipients</td><td>regulatory</td><td>2021-09</td><td>overdue by window</td><td>Confirmed in force in the regulator's database. <strong>Amended from 2027-01-01 by Resolução BCB 584/2026 (not read).</strong></td></tr>
+        <tr><td><a class="cite" href="#src-9">[9]</a> Brazil Pix limit management</td><td>regulatory</td><td>2024-08</td><td>overdue by window</td><td>Confirmed in force, including the 2025 amendment.</td></tr>
+        <tr><td><a class="cite" href="#src-11">[11]</a> EU SCA needs two categories</td><td>regulatory</td><td>2021-04</td><td>overdue by window</td><td>Not re-checked for later EBA positions.</td></tr>
+        <tr><td><a class="cite" href="#src-12">[12]</a> EU payment-services deal</td><td>regulatory</td><td>2025-11</td><td>2026-05 (overdue)</td><td>Adoption status <span class="badge unverified">not verified</span>.</td></tr>
+        <tr><td><a class="cite" href="#src-13">[13]</a> UK APP reimbursement</td><td>regulatory</td><td>2024-10</td><td>2025-04 (overdue)</td><td>Regulator page read today; cap changes since 2024 not checked.</td></tr>
+        <tr><td><a class="cite" href="#src-1">[1]</a> EEA fraud typology</td><td>quantitative</td><td>2025-12</td><td>2026-12 (due now)</td><td>Latest edition found; a 2026 edition may be imminent.</td></tr>
+        <tr><td><a class="cite" href="#src-6">[6]</a> Pix MED recovery rate</td><td>quantitative</td><td>2025-10</td><td>2026-10 (overdue)</td><td>No newer figure found.</td></tr>
+        <tr><td><a class="cite" href="#src-21">[21]</a> Monzo allowances</td><td>practice</td><td>2024-07</td><td>2026-01 (overdue)</td><td>Blog post older than the 18-month window; current help page not read.</td></tr>
+        <tr><td><a class="cite" href="#src-3">[3]</a> UK fraud losses</td><td>quantitative</td><td>2026-06</td><td>2027-06</td><td>Current.</td></tr>
+        <tr><td><a class="cite" href="#src-24">[24]</a> UK APP scam value after reimbursement</td><td>quantitative</td><td>2026-07</td><td>2027-07</td><td>Current.</td></tr>
+        <tr><td><a class="cite" href="#src-16">[16]</a> Nubank controls</td><td>practice</td><td>n.d. (read 2026-12)</td><td>2028-06</td><td>Current.</td></tr>
+        <tr><td><a class="cite" href="#src-22">[22]</a> Revolut controls</td><td>practice</td><td>n.d. (search summary says 2026-09)</td><td>2028-03</td><td><span class="badge low">Low confidence</span> regardless of date.</td></tr>
+        <tr><td><a class="cite" href="#src-4">[4]</a> OWASP and NIST guidance</td><td>guidance</td><td>2025-08</td><td>2028-08</td><td>Current.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Earliest re-check that matters: 1 January 2027</strong>, when the amended Brazilian resolution takes effect. This report selects between candidates; refresh it before acting on it after mid-2027.</p>
+</section>
+
+<footer>
+  <p>Rendered from the markdown report <code>research-transaction-fraud-prevention-mechanisms.md</code>, which remains the source of truth.</p>
+</footer>
+
+</main>
+</div>
+</div>
+
+<script>
+(function () {
+  var details = document.getElementById('sources-details');
+
+  function openForHash() {
+    var h = window.location.hash || '';
+    if (details && (h.indexOf('#src-') === 0 || h === '#sources')) {
+      if (h !== '#sources' || !details.open) { details.open = true; }
+      var target = document.getElementById(h.slice(1));
+      if (target && h.indexOf('#src-') === 0) { target.scrollIntoView({ block: 'center' }); }
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a.cite') : null;
+    if (a && details) { details.open = true; }
+  });
+  window.addEventListener('hashchange', openForHash);
+  openForHash();
+  window.addEventListener('beforeprint', function () { if (details) { details.open = true; } });
+
+  /* Badge the confidence column of the generated source table (text is kept as is). */
+  var rows = document.querySelectorAll('table.sources tr');
+  Array.prototype.forEach.call(rows, function (tr) {
+    var td = tr.lastElementChild;
+    if (!td || td.tagName !== 'TD') { return; }
+    var t = (td.textContent || '').trim().toLowerCase();
+    var cls = t.indexOf('low') === 0 ? 'low' : t.indexOf('medium') === 0 ? 'medium' : t.indexOf('high') === 0 ? 'high' : '';
+    if (!cls) { return; }
+    var span = document.createElement('span');
+    span.className = 'badge ' + cls;
+    span.style.whiteSpace = 'normal';
+    while (td.firstChild) { span.appendChild(td.firstChild); }
+    td.appendChild(span);
+  });
+
+  /* Highlight the current section in the table of contents. */
+  var links = document.querySelectorAll('nav.toc a');
+  var map = {};
+  Array.prototype.forEach.call(links, function (a) { map[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) { return; }
+        Array.prototype.forEach.call(links, function (a) { a.classList.remove('active'); });
+        var a = map[en.target.id];
+        if (a) {
+          a.classList.add('active');
+          var list = a.closest('ol');
+          if (list && list.scrollWidth > list.clientWidth) {
+            list.scrollLeft = a.offsetLeft - list.offsetLeft - 16;
+          }
+        }
+      });
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { io.observe(el); }
+    });
+  }
+})();
+</script>
+</body>
+</html>

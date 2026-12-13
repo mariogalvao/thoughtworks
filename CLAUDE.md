@@ -39,7 +39,7 @@ yarn test:headless      # full Cypress run; slow
 
 ## BMad
 
-BMad was installed but **not set up**: `_bmad/` does not exist yet. Saying `bmad setup` (the `bmad` skill) creates it and asks the project config questions. Most BMad skills resolve `{project-root}` as the nearest folder containing `_bmad/`, so they will offer setup first until that is done.
+BMad setup has been run: `_bmad/` exists (project name `thoughtworks`, `repo_topology = "monorepo"`, no design system set) and planning output goes to `_bmad-output/`. BMad skills resolve `{project-root}` as the nearest folder containing `_bmad/`.
 
 ## Context outside the repo
 
@@ -53,7 +53,7 @@ This repo has a GitHub remote, so treat every commit as public: no real employer
   - `bmad` is the router and installation manager; its `scripts/*.py` do the real work and are run with `uv run`.
   - `bmad-agent-*` are personas (analyst, pm, po, ux-designer, architect, dev). `bmad-build`, `bmad-code-review`, `bmad-walkthrough` and similar are step-file workflows (`workflow.md` + `step-NN-*.md`).
   - `bmod-*` folders are module records (metadata, roster, migrations), never invoked.
-- `_bmad/` (after setup) — `config.toml` is setup-owned; never edit it directly.
+- `_bmad/` — `config.toml` is setup-owned; never edit it directly.
 - `_bmad/custom/` — the only place for customization: `<skill>.toml`, `rules.toml`, `config.toml` are committed team overrides; `*.user.toml` are personal and gitignored. Use the `bmad-customize` skill, which reads each skill's `customize.toml` to see what is overridable.
 - `_bmad-output/` — default output folder for BMad artifacts (briefs, PRDs, plans).
 - `AGENTS.md` — `bmad-project-context` maintains a rules block there between `<!-- bmad:context -->` markers. If it is created, import it here with `@AGENTS.md` rather than duplicating rules.
