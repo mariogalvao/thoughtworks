@@ -14,7 +14,7 @@ const classes = {
 const StyledTypography = styled(Typography)(({ theme }) => ({
   [`&.${classes.amountPositive}`]: {
     fontSize: 24,
-    [theme.breakpoints.down("md")]: {
+    [theme.breakpoints.down("sm")]: {
       fontSize: theme.typography.body1.fontSize,
     },
     color: "#4CAF50",
@@ -22,7 +22,7 @@ const StyledTypography = styled(Typography)(({ theme }) => ({
 
   [`&.${classes.amountNegative}`]: {
     fontSize: 24,
-    [theme.breakpoints.down("md")]: {
+    [theme.breakpoints.down("sm")]: {
       fontSize: theme.typography.body1.fontSize,
     },
     color: "red",

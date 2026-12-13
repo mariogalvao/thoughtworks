@@ -15,21 +15,21 @@ const classes = {
 const StyledTypography = styled(Typography)(({ theme }) => ({
   [`&.${classes.title}`]: {
     fontSize: 18,
-    [theme.breakpoints.down("md")]: {
+    [theme.breakpoints.down("sm")]: {
       fontSize: theme.typography.fontSize,
     },
   },
 
   [`& .${classes.titleAction}`]: {
     fontSize: 18,
-    [theme.breakpoints.down("md")]: {
+    [theme.breakpoints.down("sm")]: {
       fontSize: theme.typography.fontSize,
     },
   },
 
   [`& .${classes.titleName}`]: {
     fontSize: 18,
-    [theme.breakpoints.down("md")]: {
+    [theme.breakpoints.down("sm")]: {
       fontSize: theme.typography.fontSize,
     },
     color: "#1A202C",
