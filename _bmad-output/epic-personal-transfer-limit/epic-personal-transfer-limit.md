@@ -133,7 +133,8 @@ S2 verifies REQ-02, REQ-04, REQ-06 to REQ-10, REQ-12, REQ-27, REQ-28, REQ-29 and
 - Decision: 2026-12-13 — A value equal to the current limit (REQ-18) is a success in the app; nothing changes.
 - Decision: 2026-12-13 — Until story 4 is built, a value above the current limit is rejected and the app shows that the value is not valid. The product owner accepts this interim message.
 - Decision: 2026-12-13 — The app shows the date and time a pending increase applies in the customer's local time.
-- Decision: 2026-12-13 — Every acceptance of a payment request passes the same limit check, a repeated acceptance included, and each one that completes counts in used today. The double debit itself stays with OQ-1.
+- Decision: 2026-12-13 — Used today is read from the transaction table, which holds what completed. The records of payment attempts serve only to measure KR-1.
+- Decision: 2026-12-13 — Every acceptance of a payment request that reaches the API passes the same limit check, a repeated acceptance included. An accepted payment request counts once in used today. The double debit is a defect of the current app and stays with OQ-1.
 - Assumption: The key result keeps its PRD id `KR-1`. The ticket tooling traces only ids of the form `OKR-N`, so KR-1 coverage is checked by hand in the Story Coverage Matrix.
 - Assumption: Where the API keeps its records of payment attempts is the builder's choice, as long as no screen and no transaction-list endpoint of the app returns them.
 - Open question: OQ-1 — Payment-request authorisation. The API debits the receiver of a payment request on any update, without checking the caller or the kind of update. Outside this epic. Owner: the product owner, to open a separate ticket. Blocks no REQ here.
