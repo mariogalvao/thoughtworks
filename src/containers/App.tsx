@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { styled } from "@mui/material/styles";
 import { Switch, Route, Redirect } from "react-router-dom";
 import { useActor, useMachine } from "@xstate/react";
@@ -34,6 +34,15 @@ if (window.Cypress) {
 
 const App: React.FC = () => {
   const [authState] = useActor(authService);
+
+  // The signed-in user is restored from localStorage on page load, so its balance
+  // can be stale (e.g. another user accepted a request). Reload it from the API once.
+  useEffect(() => {
+    if (authService.state.matches("authorized")) {
+      authService.send("REFRESH");
+    }
+  }, []);
+
   const [, , notificationsService] = useMachine(notificationsMachine);
 
   const [, , snackbarService] = useMachine(snackbarMachine);
