@@ -46,6 +46,11 @@ import {
   NotificationResponseItem,
   TransactionQueryPayload,
   DefaultPrivacyLevel,
+  PaymentAttempt,
+  PaymentAttemptKind,
+  PaymentAttemptOutcome,
+  DailyLimitRefusal,
+  DAILY_LIMIT_EXCEEDED,
 } from "../src/models";
 import Fuse from "fuse.js";
 import {
@@ -75,6 +80,8 @@ export type TDatabase = {
   comments: Comment[];
   notifications: NotificationType[];
   banktransfers: BankTransfer[];
+  // absent from the seed; created on the first payment attempt
+  paymentattempts?: PaymentAttempt[];
 };
 
 const USER_TABLE = "users";
@@ -85,6 +92,10 @@ const LIKE_TABLE = "likes";
 const COMMENT_TABLE = "comments";
 const NOTIFICATION_TABLE = "notifications";
 const BANK_TRANSFER_TABLE = "banktransfers";
+const PAYMENT_ATTEMPT_TABLE = "paymentattempts";
+
+// Daily limit on what a customer can send, in cents ($1,000).
+export const DEFAULT_DAILY_LIMIT = 1000 * 100;
 
 const databaseFile = path.join(__dirname, "../data/database.json");
 const adapter = new FileSync<DbSchema>(databaseFile);
@@ -521,6 +532,78 @@ export const savePayAppBalance = curry((sender: User, balance: number) =>
   updateUserById(get("id", sender), { balance })
 );
 
+// Daily limit
+
+export class DailyLimitExceededError extends Error implements DailyLimitRefusal {
+  readonly code = DAILY_LIMIT_EXCEEDED;
+  readonly limit: number;
+  readonly usedToday: number;
+  readonly availableToday: number;
+
+  constructor(limit: number, usedToday: number) {
+    super("Payment is above the daily limit");
+    this.name = "DailyLimitExceededError";
+    this.limit = limit;
+    this.usedToday = usedToday;
+    this.availableToday = Math.max(limit - usedToday, 0);
+    Object.setPrototypeOf(this, DailyLimitExceededError.prototype);
+  }
+}
+
+export class InvalidPaymentAmountError extends Error {
+  constructor() {
+    super("Payment amount must be above zero");
+    this.name = "InvalidPaymentAmountError";
+    Object.setPrototypeOf(this, InvalidPaymentAmountError.prototype);
+  }
+}
+
+export const getDailyLimit = (userId: User["id"]): number => DEFAULT_DAILY_LIMIT;
+
+const startOfUtcDay = (date: Date) =>
+  Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+
+// Total, in cents, of the completed payments the customer sent in the current UTC day.
+// Read from the transaction table; money received and payment requests do not count.
+export const getUsedToday = (userId: User["id"]): number => {
+  const dayStart = startOfUtcDay(new Date());
+  const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+
+  return (getTransactionsByObj({ senderId: userId }) as Transaction[])
+    .filter((transaction) => {
+      const createdAt = new Date(transaction.createdAt).getTime();
+      return (
+        isPayment(transaction) &&
+        transaction.status === TransactionStatus.complete &&
+        createdAt >= dayStart &&
+        createdAt < dayEnd
+      );
+    })
+    .reduce((total, transaction) => total + transaction.amount, 0);
+};
+
+// The seed replaces the whole state, so the table may be missing.
+export const getAllPaymentAttempts = (): PaymentAttempt[] =>
+  db.get(PAYMENT_ATTEMPT_TABLE).value() || [];
+
+const savePaymentAttempt = (
+  details: Pick<PaymentAttempt, "userId" | "amount" | "outcome" | "errorCode" | "transactionId">
+): PaymentAttempt => {
+  const attempt: PaymentAttempt = {
+    id: shortid(),
+    kind: PaymentAttemptKind.payment,
+    ...details,
+    createdAt: new Date(),
+  };
+
+  if (!db.has(PAYMENT_ATTEMPT_TABLE).value()) {
+    db.set(PAYMENT_ATTEMPT_TABLE, []).write();
+  }
+  db.get(PAYMENT_ATTEMPT_TABLE).push(attempt).write();
+
+  return attempt;
+};
+
 export const createTransaction = (
   userId: User["id"],
   transactionType: "payment" | "request",
@@ -543,6 +626,27 @@ export const createTransaction = (
     modifiedAt: new Date(),
   };
 
+  // A payment is checked before anything is saved. lowdb writes are synchronous,
+  // so the check and the writes below cannot interleave with another payment.
+  if (isPayment(transaction)) {
+    if (!(transaction.amount > 0)) {
+      throw new InvalidPaymentAmountError();
+    }
+
+    const limit = getDailyLimit(userId);
+    const usedToday = getUsedToday(userId);
+
+    if (usedToday + transaction.amount > limit) {
+      savePaymentAttempt({
+        userId,
+        amount: transaction.amount,
+        outcome: PaymentAttemptOutcome.refused,
+        errorCode: DAILY_LIMIT_EXCEEDED,
+      });
+      throw new DailyLimitExceededError(limit, usedToday);
+    }
+  }
+
   const savedTransaction = saveTransaction(transaction);
 
   // if payment, debit sender's balance for payment amount
@@ -557,6 +661,12 @@ export const createTransaction = (
       transaction.id,
       PaymentNotificationStatus.received
     );
+    savePaymentAttempt({
+      userId,
+      amount: transaction.amount,
+      outcome: PaymentAttemptOutcome.completed,
+      transactionId: transaction.id,
+    });
   } else {
     createPaymentNotification(
       transaction.receiverId,

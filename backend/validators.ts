@@ -84,7 +84,13 @@ export const isTransactionPayloadValidator = [
   body("source").optional().isString().trim(),
   body("receiverId").isString().trim(),
   body("description").isString().trim(),
-  body("amount").isNumeric().trim().toInt(),
+  body("amount")
+    .isNumeric()
+    .trim()
+    .toInt()
+    // a payment needs an amount above zero; a payment request is left as it was
+    .custom((amount, { req }) => req.body.transactionType !== "payment" || amount > 0)
+    .withMessage("Payment amount must be above zero"),
 ];
 
 export const isTransactionPatchValidator = [body("requestStatus").isIn(RequestStatusValues)];

@@ -3,8 +3,20 @@ import { styled } from "@mui/material/styles";
 import NumberFormat from "react-number-format";
 import { Formik, Form, Field, FieldProps } from "formik";
 import { string, object, number } from "yup";
-import { Paper, Typography, Button, Grid, Container, Avatar, Box, TextField } from "@mui/material";
+import {
+  Paper,
+  Typography,
+  Button,
+  Grid,
+  Container,
+  Avatar,
+  Box,
+  TextField,
+  Alert,
+} from "@mui/material";
 import { User } from "../models";
+import { TransactionSubmissionError } from "../machines/createTransactionMachine";
+import { formatAmount } from "../utils/transactionUtils";
 
 const PREFIX = "TransactionCreateStepTwo";
 
@@ -69,7 +81,8 @@ export interface TransactionCreateStepTwoProps {
   receiver: User;
   sender: User;
   createTransaction: Function;
-  showSnackbar: Function;
+  isCreating?: boolean;
+  submissionError?: TransactionSubmissionError;
 }
 
 interface FormValues {
@@ -83,7 +96,8 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
   receiver,
   sender,
   createTransaction,
-  showSnackbar,
+  isCreating = false,
+  submissionError,
 }) => {
   const [transactionType, setTransactionType] = useState<string>();
   const initialValues: FormValues = {
@@ -114,20 +128,48 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
           validationSchema={validationSchema}
           validateOnMount={true}
           onSubmit={(values, { setSubmitting }) => {
-            setSubmitting(true);
-
             // reset transactionType
             setTransactionType(undefined);
 
             createTransaction({ transactionType, ...values });
-            showSnackbar({
-              severity: "success",
-              message: "Transaction Submitted!",
-            });
+
+            // the buttons stay disabled through isCreating until the API answers;
+            // after a refusal or a rejection the customer can submit again
+            setSubmitting(false);
           }}
         >
           {({ isValid, isSubmitting }) => (
             <Form className={classes.form} data-test="transaction-create-form">
+              {submissionError?.kind === "dailyLimit" && (
+                <Alert severity="error" data-test="transaction-create-limit-error">
+                  This payment is above your daily limit.
+                  <br />
+                  Limit:{" "}
+                  <span data-test="transaction-create-limit-error-limit">
+                    {formatAmount(submissionError.limit)}
+                  </span>
+                  <br />
+                  Used today:{" "}
+                  <span data-test="transaction-create-limit-error-used-today">
+                    {formatAmount(submissionError.usedToday)}
+                  </span>
+                  <br />
+                  Available today:{" "}
+                  <span data-test="transaction-create-limit-error-available-today">
+                    {formatAmount(submissionError.availableToday)}
+                  </span>
+                </Alert>
+              )}
+              {submissionError?.kind === "invalidAmount" && (
+                <Alert severity="error" data-test="transaction-create-amount-error">
+                  The amount is not valid.
+                </Alert>
+              )}
+              {submissionError?.kind === "unknown" && (
+                <Alert severity="error" data-test="transaction-create-unknown-error">
+                  The transaction was not submitted. Please try again.
+                </Alert>
+              )}
               <Field name="amount">
                 {({ field, meta: { error, value, initialValue, touched } }: FieldProps) => (
                   <TextField
@@ -182,7 +224,7 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
                     color="primary"
                     className={classes.submit}
                     data-test="transaction-create-submit-request"
-                    disabled={!isValid || isSubmitting}
+                    disabled={!isValid || isSubmitting || isCreating}
                     onClick={() => setTransactionType("request")}
                   >
                     Request
@@ -196,7 +238,7 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
                     color="primary"
                     className={classes.submit}
                     data-test="transaction-create-submit-payment"
-                    disabled={!isValid || isSubmitting}
+                    disabled={!isValid || isSubmitting || isCreating}
                     onClick={() => setTransactionType("payment")}
                   >
                     Pay

@@ -120,6 +120,82 @@ describe("New Transaction", function () {
     cy.visualSnapshot("Transaction Item Description in List");
   });
 
+  it("shows the daily limit when a payment is refused and lets the customer submit again", function () {
+    // used today: $800
+    cy.request("POST", `${Cypress.expose("apiUrl")}/transactions`, {
+      transactionType: "payment",
+      receiverId: ctx.contact!.id,
+      description: "Rent share",
+      amount: 800,
+    })
+      .its("status")
+      .should("eq", 200);
+
+    cy.getBySelLike("new-transaction").click();
+    cy.wait("@allUsers");
+    cy.getBySelLike("user-list-item").contains(ctx.contact!.firstName).click({ force: true });
+
+    cy.getBySelLike("amount-input").type("300");
+    cy.getBySelLike("description-input").type("Concert tickets");
+    cy.getBySelLike("submit-payment").click();
+    cy.wait("@createTransaction").its("response.statusCode").should("eq", 403);
+
+    cy.getBySel("transaction-create-limit-error").should("be.visible");
+    cy.getBySel("transaction-create-limit-error-limit").should("have.text", "$1,000.00");
+    cy.getBySel("transaction-create-limit-error-used-today").should("have.text", "$800.00");
+    cy.getBySel("transaction-create-limit-error-available-today").should("have.text", "$200.00");
+
+    // no confirmation and no Complete step; the payment step stays
+    cy.getBySel("alert-bar-success").should("not.exist");
+    cy.getBySel("new-transaction-create-another-transaction").should("not.exist");
+    cy.getBySel("transaction-create-form").should("be.visible");
+    cy.contains("h2", `${ctx.contact!.firstName} ${ctx.contact!.lastName}`).should("be.visible");
+    cy.visualSnapshot("Payment Refused by the Daily Limit");
+
+    // the refusal moved no money
+    cy.database("find", "users", { id: ctx.contact!.id })
+      .its("balance")
+      .should("equal", ctx.contact!.balance + 800 * 100);
+
+    // what is available today can still be paid
+    cy.getBySelLike("amount-input").find("input").clear();
+    cy.getBySelLike("amount-input").type("200");
+    cy.getBySelLike("submit-payment").click();
+    cy.wait("@createTransaction").its("response.statusCode").should("eq", 200);
+    cy.getBySel("alert-bar-success")
+      .should("be.visible")
+      .and("have.text", "Transaction Submitted!");
+    cy.getBySel("new-transaction-create-another-transaction").should("be.visible");
+  });
+
+  it("shows that the amount is not valid when the API rejects a payment", function () {
+    cy.getBySelLike("new-transaction").click();
+    cy.wait("@allUsers");
+    cy.getBySelLike("user-list-item").contains(ctx.contact!.firstName).click({ force: true });
+
+    cy.getBySelLike("description-input").type("Nothing");
+
+    ["0", "-50"].forEach((amount) => {
+      cy.getBySelLike("amount-input").find("input").clear();
+      cy.getBySelLike("amount-input").type(amount);
+      cy.getBySelLike("submit-payment").click();
+      cy.wait("@createTransaction").its("response.statusCode").should("eq", 422);
+
+      cy.getBySel("transaction-create-amount-error")
+        .should("be.visible")
+        .and("have.text", "The amount is not valid.");
+      cy.getBySel("transaction-create-limit-error").should("not.exist");
+      cy.getBySel("alert-bar-success").should("not.exist");
+      cy.getBySel("new-transaction-create-another-transaction").should("not.exist");
+      cy.getBySel("transaction-create-form").should("be.visible");
+    });
+    cy.visualSnapshot("Payment Amount Rejected");
+
+    cy.database("find", "users", { id: ctx.contact!.id })
+      .its("balance")
+      .should("equal", ctx.contact!.balance);
+  });
+
   it("displays new transaction errors", function () {
     cy.getBySelLike("new-transaction").click();
     cy.wait("@allUsers");

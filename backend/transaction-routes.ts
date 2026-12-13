@@ -10,6 +10,8 @@ import {
   getTransactionByIdForApi,
   getTransactionsForUserForApi,
   getPublicTransactionsByQuery,
+  DailyLimitExceededError,
+  InvalidPaymentAmountError,
 } from "./database";
 import { ensureAuthenticated, validateMiddleware } from "./helpers";
 import {
@@ -144,11 +146,28 @@ router.post(
 
     remove("transactionType", transactionPayload);
 
-    /* istanbul ignore next */
-    const transaction = createTransaction(req.user?.id!, transactionType, transactionPayload);
+    try {
+      /* istanbul ignore next */
+      const transaction = createTransaction(req.user?.id!, transactionType, transactionPayload);
 
-    res.status(200);
-    res.json({ transaction });
+      res.status(200);
+      res.json({ transaction });
+    } catch (error) {
+      if (error instanceof DailyLimitExceededError) {
+        const { code, limit, usedToday, availableToday } = error;
+        res.status(403).json({ code, limit, usedToday, availableToday });
+        return;
+      }
+      /* istanbul ignore next */
+      if (error instanceof InvalidPaymentAmountError) {
+        res.status(422).json({
+          errors: [{ msg: error.message, param: "amount", location: "body" }],
+        });
+        return;
+      }
+      /* istanbul ignore next */
+      throw error;
+    }
   }
 );
 
