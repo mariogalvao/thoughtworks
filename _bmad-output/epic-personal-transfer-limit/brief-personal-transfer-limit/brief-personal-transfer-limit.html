@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Brief: Personal Transfer Limit</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --text: #1a1f2b;
+    --muted: #515c6b;
+    --line: #d5dae2;
+    --accent: #0b5cad;
+    --accent-soft: #e3eefa;
+    --on-accent: #ffffff;
+    --used: #c9d0da;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10141b;
+      --surface: #181e28;
+      --surface-2: #212938;
+      --text: #e7eaf0;
+      --muted: #a7b1bf;
+      --line: #344052;
+      --accent: #84bbf6;
+      --accent-soft: #1c2f47;
+      --on-accent: #0c1622;
+      --used: #3d4959;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+  }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+  nav.top {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.top ul {
+    list-style: none; margin: 0 auto; padding: 0 16px;
+    max-width: 1040px;
+    display: flex; gap: 4px;
+    overflow-x: auto; white-space: nowrap;
+    scrollbar-width: thin;
+  }
+  nav.top a {
+    display: block; padding: 13px 10px 11px;
+    font-size: 14px; font-weight: 600;
+    color: var(--muted); text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+  nav.top a:hover { color: var(--text); }
+  nav.top a.current { color: var(--accent); border-bottom-color: var(--accent); }
+
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 16px 72px; }
+  section { scroll-margin-top: 64px; margin-top: 56px; }
+  h1 { font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.15; margin: 6px 0 20px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1.02rem; margin: 0 0 8px; }
+  p { margin: 0 0 14px; }
+  p:last-child { margin-bottom: 0; }
+  .prose { max-width: 72ch; }
+
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0; }
+  .meta { font-size: 14px; color: var(--muted); margin: 0 0 22px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px;
+  }
+  .hero { padding: clamp(22px, 4vw, 40px); border-top: 4px solid var(--accent); }
+  .hero .summary p { max-width: 76ch; }
+
+  .caveat {
+    background: var(--surface-2);
+    border-left: 4px solid var(--text);
+    border-radius: 4px 8px 8px 4px;
+    padding: 14px 18px;
+    margin: 18px 0 0;
+    font-weight: 500;
+    max-width: 76ch;
+  }
+  .caveat .tag {
+    display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;
+  }
+
+  .glance { margin-top: 28px; }
+  .glance h2 { border: 0; padding: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .tile dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .tile dd { margin: 4px 0 0; }
+  .tile .big { display: block; font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: var(--accent); }
+  .tile .sub { display: block; font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  figure { margin: 28px 0 0; }
+  .figscroll { overflow-x: auto; }
+  .figscroll svg { display: block; width: 100%; min-width: 430px; max-width: 620px; height: auto; margin: 0 auto; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 12px; text-align: center; }
+  svg text { font-family: inherit; fill: var(--text); }
+  svg .s-muted { fill: var(--muted); }
+  svg .s-on-accent { fill: var(--on-accent); }
+
+  .grid2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  .grid3 { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 18px; }
+  @media (min-width: 800px) {
+    .grid2 { grid-template-columns: 1fr 1fr; }
+    .grid3 { grid-template-columns: repeat(3, 1fr); }
+  }
+  .card p, .card li { font-size: 16px; }
+  .role { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+
+  .diff { display: grid; gap: 0; }
+  .diff > div { padding: 16px 0; border-bottom: 1px solid var(--line); max-width: 76ch; }
+  .diff > div:first-child { padding-top: 0; }
+  .diff > div:last-child { border-bottom: 0; }
+
+  ol.criteria, ul.plain { margin: 0; padding-left: 1.5em; }
+  ol.criteria li, ul.plain li { margin-bottom: 10px; padding-left: 4px; }
+  ol.criteria li:last-child, ul.plain li:last-child { margin-bottom: 0; }
+  ol.criteria li::marker { font-weight: 700; color: var(--accent); }
+  .business { border-left: 4px solid var(--accent); }
+
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 16px; }
+  th, td { text-align: left; vertical-align: top; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  thead th { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  tbody th { font-weight: 600; white-space: nowrap; }
+  td.value { font-weight: 700; white-space: nowrap; }
+  td strong.cost { display: block; margin-top: 6px; }
+
+  ul.questions { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 800px) { ul.questions { grid-template-columns: 1fr 1fr; } }
+  ul.questions li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; font-size: 16px; }
+  ul.questions strong { display: block; margin-bottom: 4px; }
+
+  footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Sections">
+  <ul>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#solution">Solution</a></li>
+    <li><a href="#different">What makes it different</a></li>
+    <li><a href="#who">Who it serves</a></li>
+    <li><a href="#success">Success criteria</a></li>
+    <li><a href="#scope">Scope</a></li>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#questions">Open questions</a></li>
+  </ul>
+</nav>
+
+<main>
+
+  <header id="summary" class="card hero" style="scroll-margin-top:64px">
+    <p class="eyebrow">Product Brief</p>
+    <h1>Personal Transfer Limit</h1>
+    <p class="meta">Version 1.4.0 &middot; Status: final &middot; Created and updated 2026-12-13</p>
+    <div class="summary">
+      <p>Today a signed-in user of the app can send any amount to anyone, and nothing bounds the loss when a payment should not have happened. The customer feels that first, and the institution next. In the EU and UK data the research read, the larger losses on account-to-account payments come from scams in which the account holder makes the payment themselves, which authentication does not stop.</p>
+      <p>This brief proposes a personal transfer limit for every customer who pays other people through the app: a daily limit on the total they can send, enforced by the API. A payment that would exceed it is refused with a message giving the limit, the amount used today and the amount available today. Lowering the limit is immediate; raising it takes effect after a 24-hour wait. The limit also applies when accepting a payment request.</p>
+      <p>A limit bounds the loss whoever starts the payment, puts friction only at the ceiling, and is the control regulators name. Version 1 ships a default of $1,000 per day and a limit section on My Account. Its rules are checkable by automated test: no payment above the limit completes. The business target, fewer than 5% of payment attempts refused by the limit, is tracked after launch, outside the app.</p>
+      <p class="caveat"><span class="tag">Caveat</span>The research found no measured effect of limits on their own, so no fraud-reduction figure is promised.</p>
+    </div>
+  </header>
+
+  <div class="glance" aria-labelledby="glance-h">
+    <h2 id="glance-h">v1 at a glance</h2>
+    <dl class="tiles">
+      <div class="tile">
+        <dt>Period</dt>
+        <dd><span class="big">Calendar day</span><span class="sub">Midnight to midnight</span></dd>
+      </div>
+      <div class="tile">
+        <dt>Default limit</dt>
+        <dd><span class="big">$1,000 per day</span></dd>
+      </div>
+      <div class="tile">
+        <dt>Wait before an increase applies</dt>
+        <dd><span class="big">24 hours</span></dd>
+      </div>
+      <div class="tile">
+        <dt>Business target</dt>
+        <dd><span class="big">Fewer than 5%</span><span class="sub">of payment attempts refused by the limit, per month</span></dd>
+      </div>
+    </dl>
+    <p class="caveat"><span class="tag">Caveats</span>Accepted cost of the calendar-day period: up to twice the limit can move across midnight. Whether the default meets the 5% target is unknown.</p>
+
+    <figure class="card">
+      <div class="figscroll">
+        <svg viewBox="0 0 480 300" role="img" aria-labelledby="fig-t fig-d">
+          <title id="fig-t">The core rule of the personal transfer limit</title>
+          <desc id="fig-d">A bar for the daily limit, default $1,000, split into the amount used today and the amount available today. A payment that fits within the amount available today goes through. A payment that would exceed the limit is refused. Lowering the limit is immediate; raising it takes effect after a 24-hour wait.</desc>
+
+          <text x="20" y="18" font-size="13" font-weight="700">Daily limit (default $1,000 per day)</text>
+
+          <rect x="20" y="28" width="210" height="34" fill="var(--used)"/>
+          <rect x="230" y="28" width="170" height="34" fill="var(--accent-soft)"/>
+          <rect x="20" y="28" width="380" height="34" fill="none" stroke="var(--text)" stroke-width="1.5"/>
+          <text x="125" y="50" font-size="13" font-weight="600" text-anchor="middle">Used today</text>
+          <text x="315" y="50" font-size="13" font-weight="600" text-anchor="middle">Available today</text>
+
+          <line x1="400" y1="22" x2="400" y2="186" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="406" y="42" font-size="12" font-weight="700">Limit</text>
+
+          <text x="20" y="92" font-size="12.5">A payment that fits within the amount available today:</text>
+          <rect x="230" y="102" width="100" height="24" rx="3" fill="var(--accent)"/>
+          <text class="s-on-accent" x="280" y="118.500" font-size="12" font-weight="700" text-anchor="middle">Payment</text>
+          <text x="222" y="118.500" font-size="12.5" font-weight="700" text-anchor="end">Goes through</text>
+
+          <text x="20" y="150" font-size="12.500">A payment that would exceed the limit:</text>
+          <rect x="230" y="160" width="230" height="24" rx="3" fill="none" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text x="315" y="176.500" font-size="12" font-weight="700" text-anchor="middle">Payment</text>
+          <text x="222" y="176.500" font-size="12.5" font-weight="700" text-anchor="end">Refused</text>
+          <text class="s-muted" x="431" y="200" font-size="11" text-anchor="middle">above the limit</text>
+
+          <line x1="20" y1="216" x2="460" y2="216" stroke="var(--line)" stroke-width="1"/>
+
+          <rect x="20" y="230" width="210" height="56" rx="6" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+          <text class="s-muted" x="125" y="252" font-size="12" text-anchor="middle">Lowering the limit</text>
+          <text x="125" y="273" font-size="14" font-weight="700" text-anchor="middle">Immediate</text>
+
+          <rect x="250" y="230" width="210" height="56" rx="6" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+          <text class="s-muted" x="355" y="252" font-size="12" text-anchor="middle">Raising the limit</text>
+          <text x="355" y="273" font-size="14" font-weight="700" text-anchor="middle">After a 24-hour wait</text>
+        </svg>
+      </div>
+      <figcaption>The core rule: a payment that would take the user above the daily limit is refused. Bar proportions are illustrative, not data.</figcaption>
+    </figure>
+  </div>
+
+  <section id="problem">
+    <h2>Problem</h2>
+    <div class="prose">
+      <p>Nothing in the app bounds the loss when a payment should not have happened: any amount, to anyone, in one payment (from the app's current behaviour).</p>
+      <p>The customer feels this first: it is their money that is gone. The institution feels it next, in refunds, complaints and exposure to the regulator. The customer comes first because, for a bank, the customer is the focus of everything: without customers there is no institution.</p>
+      <p>In the EU and UK data the research read, the larger losses on account-to-account payments come from payments the account holder makes themselves after being deceived, not from account takeover, and authentication does not stop them. Recovery afterwards is weak: Brazil's instant-payment refund scheme recovered 9.3% of contested value in 2025. See <a href="../research-transaction-fraud-prevention-mechanisms/research-briefing.html#typology">the research report</a>.</p>
+    </div>
+  </section>
+
+  <section id="solution">
+    <h2>Solution</h2>
+    <div class="prose">
+      <p>A personal transfer limit: each user has a limit on the total they can send in a calendar day. The app refuses a payment that would take the user above the limit, and says why. Lowering the limit takes effect at once. Raising it takes effect only after a 24-hour wait.</p>
+      <p>What the user experiences:</p>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <h3>Seeing and changing the limit.</h3>
+        <p>In the limit section on the existing My Account screen: the current limit, the amount used today, and a field to ask for a new value.</p>
+      </div>
+      <div class="card">
+        <h3>Asking for an increase.</h3>
+        <p>The app shows the current limit, the requested value, and the date and time it takes effect. The user can cancel the pending increase.</p>
+      </div>
+      <div class="card">
+        <h3>A refused payment.</h3>
+        <p>The message gives the limit, the amount used today and the amount available today, with a shortcut to the limit section.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="different">
+    <h2>What makes it different</h2>
+    <div class="diff">
+      <div>
+        <h3>Against doing nothing.</h3>
+        <p>Today the login password is the only protection (from the app's current behaviour). Once someone is in the account, nothing stands between them and the whole balance.</p>
+      </div>
+      <div>
+        <h3>Against a transaction PIN.</h3>
+        <p>The intuitive first step, a transaction PIN, protects against the smaller problem: it does nothing when the victim types the PIN themselves. A limit bounds the loss whoever starts the payment.</p>
+      </div>
+      <div>
+        <h3>Friction sits where the risk is.</h3>
+        <p>A user paying within the limit notices nothing. The cost appears only at the ceiling: on a payment above it, or on raising it, which is the dangerous operation. A PIN interrupts every payment.</p>
+      </div>
+      <div>
+        <h3>It is the control regulators name.</h3>
+        <p>Brazil's central bank mandates limits with slow increases, and the EU's provisional payment-services deal would require providers to offer them. See <a href="../research-transaction-fraud-prevention-mechanisms/research-briefing.html#matrix">the decision matrix</a>.</p>
+      </div>
+    </div>
+    <p class="caveat"><span class="tag">The limit of this claim</span>The research found no measurement of the effect of limits on their own; the case rests on regulation, market practice and mechanism. Regulators frame limits mainly against takeover and coercion, and a patient scammer can coach a victim to raise the limit and wait.</p>
+  </section>
+
+  <section id="who">
+    <h2>Who it serves</h2>
+    <div class="grid2">
+      <div class="card">
+        <p class="role">Primary</p>
+        <h3>The customer who pays other people through the app day to day.</h3>
+        <p>They split bills, pay people they know and get paid. They are not a security expert and do not want to think about it. They want to keep paying without friction, and to know that if they fall for a scam or lose an unlocked phone, the damage has a ceiling. Great, for them, is never noticing the limit in normal use and, when it does stop something, understanding at once why and what to do.</p>
+      </div>
+      <div class="card">
+        <p class="role">Secondary</p>
+        <h3>The institution's risk and compliance team.</h3>
+        <p>They want to be able to state that a loss ceiling exists per customer, enforced by the system, and that raising it takes time. Great, for them, is an objective rule they can demonstrate to an auditor.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="success">
+    <h2>Success criteria</h2>
+    <div class="grid2">
+      <div class="card">
+        <p class="role">Product signals</p>
+        <h3>Checkable by automated test</h3>
+        <ol class="criteria">
+          <li class="criterion">No payment that would exceed the limit completes, whether through the screen or by calling the API directly, including accepting a payment request. The maximum a customer can send in a calendar day equals their limit.</li>
+          <li class="criterion">A refused payment changes no balance and sends no notification to the recipient.</li>
+          <li class="criterion">The refusal message gives the limit, the amount used today and the amount available today.</li>
+          <li class="criterion">A lowered limit applies to the very next payment.</li>
+          <li class="criterion">A raised limit does not apply before the 24-hour wait ends, and does apply after it. A cancelled pending increase never applies.</li>
+          <li class="criterion">Payments within the limit keep working exactly as they do today.</li>
+        </ol>
+      </div>
+      <div class="card business">
+        <p class="role">Business signal</p>
+        <h3>To track after launch</h3>
+        <ol class="criteria" start="7">
+          <li class="criterion">Fewer than 5% of payment attempts are refused by the limit, per month. It is measured outside the app, from the API's records. Counting every refusal avoids having to define a &quot;legitimate&quot; payment: if total refusals stay under 5%, refusals of legitimate payments do too. For this to be measurable, a refusal by the limit must be identifiable in the records, with its own error code.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="caveat"><span class="tag">No fraud-reduction target</span>No fraud-reduction target is set. The research found no measurement of the effect of limits, and this sample app has no real fraud data to use as a baseline.</p>
+  </section>
+
+  <section id="scope">
+    <h2>Scope</h2>
+    <h3>Parameters for v1</h3>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Parameters for v1">
+      <table>
+        <thead>
+          <tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Why</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Period</th>
+            <td class="value">Calendar day, midnight to midnight</td>
+            <td>Simpler to explain and to test than a rolling 24-hour window. <strong class="cost">Accepted cost: up to twice the limit can move across midnight.</strong></td>
+          </tr>
+          <tr>
+            <th scope="row">Default limit</th>
+            <td class="value">$1,000 per day</td>
+            <td>Protects a user who never opens the limit section.</td>
+          </tr>
+          <tr>
+            <th scope="row">Wait before an increase applies</th>
+            <td class="value">24 hours</td>
+            <td>The minimum in the Brazilian rule the research read.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caveat"><span class="tag">Unknown</span>In the app's seed data, payments range from $10 to $499 with a median of $257, so the default allows three typical payments a day. Whether that meets the 5% target is unknown: the seed data has no realistic pattern of payments per day.</p>
+
+    <div class="grid2" style="margin-top:24px">
+      <div class="card">
+        <p class="role">In v1</p>
+        <ul class="plain">
+          <li>A daily limit per user, cumulative, enforced by the API.</li>
+          <li>Refusal of a payment that would exceed the limit, with the agreed message.</li>
+          <li>The limit also applies when the user accepts a payment request, because accepting sends money too. Without this, a scammer could bypass the limit by sending the victim a payment request to accept.</li>
+          <li>A limit section on My Account: current limit, amount used today, a field for a new value.</li>
+          <li>Immediate decrease; increase after the 24-hour wait, with the option to cancel a pending increase.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="role">Outside v1</p>
+        <ul class="plain">
+          <li>A lower night-time limit.</li>
+          <li>Trusted recipients with their own limit.</li>
+          <li>A PIN or password to authorise a limit increase.</li>
+          <li>A per-transaction limit separate from the daily one.</li>
+          <li>Scam warnings and behaviour-based risk analysis.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="vision">
+    <h2>Vision</h2>
+    <div class="prose">
+      <p>The personal limit is the first layer of a control the customer commands. The next layers follow the same principle of putting friction where the risk is:</p>
+      <ul class="plain" style="margin-bottom:14px">
+        <li><strong>A lower night-time limit</strong>, for the hours when the customer does not normally pay anyone.</li>
+        <li><strong>Trusted recipients</strong> with their own limit, so that paying the rent does not mean raising the ceiling for everyone.</li>
+        <li><strong>A second confirmation to raise the ceiling</strong>, such as a PIN, making it harder for someone else to increase the limit.</li>
+      </ul>
+      <p>With real usage data, the fixed limit can evolve into one adjusted to each customer's behaviour, the direction Brazilian regulation already points in.</p>
+    </div>
+  </section>
+
+  <section id="questions">
+    <h2>Open questions</h2>
+    <p class="prose" style="margin-bottom:18px">Raised by review; none blocks this brief. Owner: the product manager, to settle in the PRD.</p>
+    <ul class="questions">
+      <li class="oq"><strong>The 5% target</strong>What happens if it is missed, and whether to refine the measure later by excluding refusals followed by a fraud report.</li>
+      <li class="oq"><strong>What counts toward the daily total</strong>Sent payments and accepted payment requests only, or also transfers out to a bank account? Do refunds offset it?</li>
+      <li class="oq"><strong>Midnight</strong>Which time zone defines it?</li>
+      <li class="oq"><strong>Bounds</strong>Is there a maximum or a minimum a user can set? Is zero allowed?</li>
+      <li class="oq"><strong>Pending increase</strong>What happens to it if the user lowers the limit, or asks for a second increase? Is the user notified when an increase is requested?</li>
+      <li class="oq"><strong>Existing users</strong>Do they get the default at launch?</li>
+      <li class="oq"><strong>Conflicts</strong>Two simultaneous payments that together exceed the limit.</li>
+      <li class="oq"><strong>Refused acceptance</strong>What does the requester see when their payment request cannot be accepted because of the limit?</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Sources: the research report on transaction fraud prevention mechanisms; the app's current behaviour and seed data (<code>data/database-seed.json</code>).</p>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.top a'));
+  if (!('IntersectionObserver' in window) || !links.length) return;
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var visible = {};
+  function update() {
+    var current = null;
+    links.forEach(function (a) {
+      var id = a.getAttribute('href').slice(1);
+      if (visible[id] && !current) current = a;
+    });
+    if (!current) return;
+    links.forEach(function (a) {
+      if (a === current) { a.classList.add('current'); a.setAttribute('aria-current', 'true'); }
+      else { a.classList.remove('current'); a.removeAttribute('aria-current'); }
+    });
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+    update();
+  }, { rootMargin: '-60px 0px -55% 0px' });
+  Object.keys(byId).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) io.observe(el);
+  });
+})();
+</script>
+</body>
+</html>

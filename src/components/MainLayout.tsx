@@ -27,7 +27,8 @@ const classes = {
 };
 // TODO jss-to-styled codemod: The Fragment root was replaced by div. Change the tag if needed.
 const Root = styled("div")(({ theme }) => ({
-  [`&`]: { display: "flex", flexGrow: 1 },
+  // minWidth 0 lets the layout shrink with the window instead of growing to fit its content
+  [`&`]: { display: "flex", flexGrow: 1, minWidth: 0 },
 
   [`& .${classes.toolbar}`]: {
     paddingRight: 24, // keep right padding when drawer closed
@@ -42,6 +43,7 @@ const Root = styled("div")(({ theme }) => ({
 
   [`& .${classes.content}`]: {
     flexGrow: 1,
+    minWidth: 0,
     height: "100vh",
     overflow: "auto",
   },
