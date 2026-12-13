@@ -47,7 +47,6 @@ The daily ceiling also holds when the customer accepts a payment request. This s
 | REQ-12, REQ-29 (acceptance) | In the app, Ana has used $900 today and accepts the payment request for $250 | The app shows limit $1,000, used today $900 and available today $100. The payment request still offers the option to accept, does not show as accepted, and Ana's balance on screen is unchanged | UI test |
 | REQ-35 (acceptance) | Ana accepts a payment request whose amount is $0, then one of -$50 | The API rejects both. No balance changes. Used today does not go down: a payment of $1,001 is then refused with the same used today as before | Automated API test |
 | INV-1, INV-2 (repeated acceptance) | Ana has used $0 today. She accepts Bruno's payment request for $600. The same acceptance is then submitted again | The first acceptance completes. The second is refused with limit $1,000, used today $600 and available today $400, and no balance changes | Automated API test |
-| REQ-02 (repeated acceptance) | Ana has used $0 today. She accepts Bruno's payment request for $400. The same acceptance is then submitted again. She then tries to pay $300 | Both acceptances pass the limit check and count: the payment is refused with used today $800 | Automated API test |
 | Must not change | Ana has used $1,000 today and rejects a payment request | The rejection behaves exactly as before this story, defect included: the API still debits Ana (OQ-1) | Automated API test |
 
 Verify: Signed in as a customer who has sent $900 today, accept a payment request for $250: the app shows limit $1,000, used today $900 and available today $100, the payment request stays pending, and the requester sees nothing.
@@ -61,5 +60,5 @@ Verify: Signed in as a customer who has sent $900 today, accept a payment reques
 
 - Assumption: No UX design exists for this epic. The builder places the refusal message on the payment-request screen with the app's existing components.
 - Risk is medium because the story reuses the check of story 1 on one more path; a wrong build leaves acceptances outside the limit.
-- Decision: 2026-12-13 — Every acceptance passes the same limit check, a repeated acceptance of the same payment request included, and each one that completes counts in used today. The double debit itself stays with OQ-1. Product owner's call.
+- Decision: 2026-12-13 — Every acceptance that reaches the API passes the same limit check, a repeated acceptance of the same payment request included. Used today comes from the transaction table, so an accepted payment request counts once. The double debit is a defect of the current app and stays with OQ-1. Product owner's call.
 - Assumption: The API does not store today the moment a payment request is accepted. Storing it, so that REQ-02 can count the acceptance on its day, is part of this story.
