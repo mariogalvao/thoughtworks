@@ -15,7 +15,12 @@ import {
   TypegenDisabled,
 } from "xstate";
 import { AuthMachineContext, AuthMachineEvents, AuthMachineSchema } from "../machines/authMachine";
-import { SnackbarSchema, SnackbarContext, SnackbarEvents } from "../machines/snackbarMachine";
+import {
+  SnackbarSchema,
+  SnackbarContext,
+  SnackbarEvents,
+  Severities,
+} from "../machines/snackbarMachine";
 import { Stepper, Step, StepLabel } from "@mui/material";
 
 export interface Props {
@@ -33,8 +38,18 @@ const TransactionCreateContainer: React.FC<Props> = ({ authService, snackbarServ
   const [authState] = useActor(authService);
   const [, sendSnackbar] = useActor(snackbarService);
 
-  const [createTransactionState, sendCreateTransaction, createTransactionService] =
-    useMachine(createTransactionMachine);
+  const showSnackbar = (payload: SnackbarContext) => sendSnackbar({ type: "SHOW", ...payload });
+
+  const [createTransactionState, sendCreateTransaction, createTransactionService] = useMachine(
+    createTransactionMachine,
+    {
+      actions: {
+        // runs only after the API has answered with success
+        onTransactionCreated: () =>
+          showSnackbar({ severity: Severities.success, message: "Transaction Submitted!" }),
+      },
+    }
+  );
 
   // Expose createTransactionService on window for Cypress
   // @ts-ignore
@@ -56,10 +71,12 @@ const TransactionCreateContainer: React.FC<Props> = ({ authService, snackbarServ
   };
   const userListSearch = debounce(200, (payload: any) => sendUsers({ type: "FETCH", ...payload }));
 
-  const showSnackbar = (payload: SnackbarContext) => sendSnackbar({ type: "SHOW", ...payload });
+  // the payment step stays on screen while the API answers
+  const isCreating = createTransactionState.matches("creating");
+  const isPaymentStep = createTransactionState.matches("stepTwo") || isCreating;
 
   let activeStep;
-  if (createTransactionState.matches("stepTwo")) {
+  if (isPaymentStep) {
     activeStep = 1;
   } else if (createTransactionState.matches("stepThree")) {
     activeStep = 3;
@@ -87,12 +104,13 @@ const TransactionCreateContainer: React.FC<Props> = ({ authService, snackbarServ
           userListSearch={userListSearch}
         />
       )}
-      {sender && createTransactionState.matches("stepTwo") && (
+      {sender && isPaymentStep && (
         <TransactionCreateStepTwo
           receiver={createTransactionState.context.receiver}
           sender={sender}
           createTransaction={createTransaction}
-          showSnackbar={showSnackbar}
+          isCreating={isCreating}
+          submissionError={createTransactionState.context.submissionError}
         />
       )}
       {createTransactionState.matches("stepThree") && (

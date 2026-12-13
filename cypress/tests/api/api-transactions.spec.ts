@@ -11,6 +11,8 @@ type TestTransactionsCtx = {
 };
 
 const getFakeAmount = () => parseInt(faker.finance.amount(), 10);
+// a payment must be above zero and within the $1,000 daily limit
+const getFakePaymentAmount = () => faker.datatype.number({ min: 1, max: 999 });
 const apiTransactions = `${Cypress.expose("apiUrl")}/transactions`;
 
 describe("Transactions API", function () {
@@ -116,7 +118,7 @@ describe("Transactions API", function () {
         source: ctx.bankAccountId,
         receiverId: ctx.receiver!.id,
         description: `Payment: ${ctx.authenticatedUser!.id} to ${ctx.receiver!.id}`,
-        amount: getFakeAmount(),
+        amount: getFakePaymentAmount(),
         privacyLevel: "public",
       }).then((response) => {
         expect(response.status).to.eq(200);
@@ -140,6 +142,88 @@ describe("Transactions API", function () {
         expect(response.body.transaction.status).to.eq("pending");
         expect(response.body.transaction.requestStatus).to.eq("pending");
       });
+    });
+  });
+
+  context("POST /transactions - daily limit", function () {
+    const postPayment = (amount: number) =>
+      cy.request({
+        method: "POST",
+        url: `${apiTransactions}`,
+        failOnStatusCode: false,
+        body: {
+          transactionType: "payment",
+          source: ctx.bankAccountId,
+          receiverId: ctx.receiver!.id,
+          description: `Payment: ${ctx.authenticatedUser!.id} to ${ctx.receiver!.id}`,
+          amount,
+          privacyLevel: "public",
+        },
+      });
+
+    it("refuses a payment above the daily limit with 403 and the limit details", function () {
+      postPayment(800).its("status").should("eq", 200);
+
+      cy.database("filter", "notifications", { userId: ctx.receiver!.id })
+        .its("length")
+        .as("notificationsBeforeRefusal");
+
+      postPayment(300).then((response) => {
+        expect(response.status).to.eq(403);
+        expect(response.body).to.deep.eq({
+          code: "DAILY_LIMIT_EXCEEDED",
+          limit: 100000,
+          usedToday: 80000,
+          availableToday: 20000,
+        });
+      });
+
+      // the refusal moved no money and left no notification and no transaction
+      cy.database("find", "users", { id: ctx.authenticatedUser!.id })
+        .its("balance")
+        .should("equal", ctx.authenticatedUser!.balance - 800 * 100);
+      cy.database("find", "users", { id: ctx.receiver!.id })
+        .its("balance")
+        .should("equal", ctx.receiver!.balance + 800 * 100);
+      cy.database("filter", "transactions", { senderId: ctx.authenticatedUser!.id, amount: 30000 })
+        .its("length")
+        .should("equal", 0);
+      cy.get<number>("@notificationsBeforeRefusal").then((before) => {
+        cy.database("filter", "notifications", { userId: ctx.receiver!.id })
+          .its("length")
+          .should("equal", before);
+      });
+
+      // what is still available can be paid
+      postPayment(200).its("status").should("eq", 200);
+    });
+
+    it("rejects a payment amount that is not above zero with 422 and no limit code", function () {
+      [0, -50].forEach((amount) => {
+        postPayment(amount).then((response) => {
+          expect(response.status).to.eq(422);
+          expect(response.body.errors.length).to.eq(1);
+          expect(response.body.errors[0].param).to.eq("amount");
+          expect(response.body.code).to.eq(undefined);
+        });
+      });
+
+      cy.database("find", "users", { id: ctx.authenticatedUser!.id })
+        .its("balance")
+        .should("equal", ctx.authenticatedUser!.balance);
+
+      // used today is still $0: the whole limit can be paid
+      postPayment(1000).its("status").should("eq", 200);
+    });
+
+    it("does not serve the payment attempt records", function () {
+      cy.request({
+        method: "GET",
+        url: `${Cypress.expose("apiUrl")}/testData/paymentattempts`,
+        failOnStatusCode: false,
+      })
+        .its("status")
+        .should("eq", 422);
     });
   });
 

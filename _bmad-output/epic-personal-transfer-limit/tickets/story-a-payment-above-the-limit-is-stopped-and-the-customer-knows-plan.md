@@ -3,7 +3,7 @@ title: 'A payment above the limit is stopped, and the customer knows why'
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: in-review
+status: built
 baseline_revision: 'd5c6d1fe98ae3baa3e43cc98c288777b2c446181'
 route: 'full'
 route_source: 'auto'
@@ -89,11 +89,27 @@ context:
 - A 422 whose `errors` name `amount` shows the not-valid message. Any other failure (network, 500) shows a generic "not submitted" message on the payment step; this third message is not in the matrix.
 - `createTransaction` also throws `InvalidPaymentAmountError` for a payment amount not above zero, so a caller that skips the validator cannot send it; the route maps it to the same 422 shape.
 - `TDatabase.paymentattempts` is optional because the seed and the seed generator do not have the table.
-- The two bank-withdrawal unit tests were already `it.skip` and stay skipped; only the amounts and the starting balance of the first one changed.
+- The two bank-withdrawal unit tests were already `it.skip` and are left exactly as they were; they would exceed the limit if enabled.
+- `DbSchema.paymentattempts` is optional too, to agree with `TDatabase`.
 
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 — quick lens, 2026-12-13.** Verdicts: high 0, medium 0, low 5, false 2, maybe-false 1.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | A payment of $0.50 is rejected with "Enter an amount above zero" | low | patch | `toInt()` runs before the new check, so 0.50 becomes 0. The truncation predates this change; the false message was new. Message is now "The amount is not valid." |
+| 2 | An amount not above zero writes no record (REQ-27) | false | rejected | The intent excludes it: the story checks no record for a rejected attempt and leaves the question to OQ-3. |
+| 3 | No record when a step after the check throws, such as an unknown receiver | maybe-false | defer | Not run. The receiver is not validated today, before this change. Would be medium if true: the sender is debited and the amount is not counted. Settle by posting a payment to an unknown `receiverId`. |
+| 4 | The REQ-05 test ran two payments in sequence under a name that claimed concurrency | low | patch | `pay()` is synchronous. Test renamed and commented to state what it proves: check and write cannot interleave. |
+| 5 | `DbSchema.paymentattempts` required, `TDatabase.paymentattempts` optional | low | patch | The table is absent after every seed. Optional in both now. |
+| 6 | A skipped bank-withdrawal test was edited beyond amounts | low | patch | Restored to the baseline; the file's diff is now two amount changes. |
+| 7 | The 403 API test did not assert the absence of a notification | low | patch | The test now compares the receiver's notification count before and after. Records are read only in the unit tests; accepted. |
+| 8 | `data/database.json` changed in the working tree | false | rejected | Runtime data rewritten by the dev server and the tests; never part of the commit. |
+
+After the patches: `yarn types`, `yarn lint`, `yarn test:unit:ci` (59 passed, 10 skipped as before) and four Cypress specs (38 of 38) pass.
 
 ## Design Notes
 

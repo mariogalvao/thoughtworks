@@ -6,6 +6,7 @@ import { Like } from "./like";
 import { BankTransfer } from "./banktransfer";
 import { NotificationType } from "./notification";
 import { Comment } from "./comment";
+import { PaymentAttempt } from "./payment-attempt";
 
 export interface DbSchema {
   users: User[];
@@ -16,4 +17,6 @@ export interface DbSchema {
   comments: Comment[];
   notifications: NotificationType[];
   banktransfers: BankTransfer[];
+  // absent from the seed; created on the first payment attempt
+  paymentattempts?: PaymentAttempt[];
 }

@@ -103,7 +103,7 @@ describe("Transactions", () => {
       senderId: sender.id,
       receiverId: receiver.id,
       description: `Payment: ${sender.id} to ${receiver.id}`,
-      amount: getFakeAmount(),
+      amount: getFakeAmount(1, 999),
       privacyLevel: DefaultPrivacyLevel.public,
       status: TransactionStatus.pending,
     };
@@ -145,7 +145,7 @@ describe("Transactions", () => {
       senderId: sender.id,
       receiverId: receiver.id,
       description: `Payment: ${sender.id} to ${receiver.id}`,
-      amount: getFakeAmount(),
+      amount: getFakeAmount(1, 999),
       privacyLevel: DefaultPrivacyLevel.private,
       status: TransactionStatus.pending,
     };
